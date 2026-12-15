@@ -1,0 +1,186 @@
+"""Every string the code can send has a translation, in every language.
+
+The locale files are what fills the `translations` table, so a key missing
+here reaches a user as the raw key. These tests read the code itself - every
+`Message("...")` literal, every custom validation error, every enum whose
+values are shown through `labels.*` - so a new message without a translation
+fails here rather than in front of a reader.
+"""
+
+import ast
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from app.core.config import BASE_DIR
+from app.core.constants import Language
+from app.core.exceptions import _ERROR_CODE_TO_KEY, AppException
+from app.core.locales import load_all_locales
+from app.modules.activity_logs.models.activity_log import (
+    ActivityAction,
+    ActivityModule,
+    ActivityStatus,
+)
+from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
+from app.modules.permissions.constants import (
+    SYSTEM_PERMISSIONS,
+    DataScope,
+    PermissionAction,
+    PermissionResource,
+)
+from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
+from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
+from app.modules.users.constants import AuthProvider, UserStatus
+
+LOCALES = load_all_locales()
+ENGLISH = LOCALES[Language.EN]
+SOURCE_DIRS = (BASE_DIR / "app", BASE_DIR / "scripts")
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+
+def _placeholders(text: str) -> set[str]:
+    return set(PLACEHOLDER.findall(text))
+
+
+def _python_files() -> Iterator[Path]:
+    for directory in SOURCE_DIRS:
+        yield from directory.rglob("*.py")
+
+
+def _message_calls() -> dict[str, set[str]]:
+    """Literal keys passed to `Message(...)`, with the parameters each gets."""
+    calls: dict[str, set[str]] = {}
+
+    for path in _python_files():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Call) and node.args):
+                continue
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            if name != "Message":
+                continue
+
+            first = node.args[0]
+            candidates = (
+                [first]
+                if isinstance(first, ast.Constant)
+                else [first.body, first.orelse] if isinstance(first, ast.IfExp) else []
+            )
+            params = {keyword.arg for keyword in node.keywords if keyword.arg}
+            for candidate in candidates:
+                if isinstance(candidate, ast.Constant) and isinstance(
+                    candidate.value, str
+                ):
+                    calls.setdefault(candidate.value, set()).update(params)
+
+    return calls
+
+
+def _custom_validation_types() -> set[str]:
+    """First argument of every `PydanticCustomError(...)` in the code."""
+    types: set[str] = set()
+
+    for path in _python_files():
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", None) == "PydanticCustomError"
+                and isinstance(node.args[0], ast.Constant)
+            ):
+                types.add(node.args[0].value)
+
+    return types
+
+
+def _dynamic_keys() -> list[str]:
+    """Keys the code builds from enum values and seeded definitions."""
+    return [
+        *(f"labels.permission_action.{a}" for a in PermissionAction),
+        *(f"labels.permission_resource.{r}" for r in PermissionResource),
+        *(f"labels.permission_group.{r}" for r in PermissionResource),
+        *(
+            f"labels.permission.{resource}.{action}.description"
+            for resource, actions in SYSTEM_PERMISSIONS.items()
+            for action in actions
+        ),
+        *(
+            role_label_key(role["slug"], field)
+            for role in SYSTEM_ROLES
+            for field in ("name", "description")
+        ),
+        *(f"labels.data_scope.{s}" for s in DataScope),
+        *(f"labels.user_status.{s}" for s in UserStatus),
+        *(f"labels.auth_provider.{p}" for p in AuthProvider),
+        *(f"labels.activity_action.{a}" for a in ActivityAction),
+        *(f"labels.activity_module.{m}" for m in ActivityModule),
+        *(f"labels.activity_status.{s}" for s in ActivityStatus),
+        *(f"labels.device_kind.{k}" for k in DeviceKind),
+        *(f"labels.revocation_reason.{r}" for r in RevocationReason),
+        *(f"labels.sign_in_portal.{p.value}" for p in SignInPortal),
+        "labels.identifier_type.email",
+        "labels.identifier_type.phone",
+        *_ERROR_CODE_TO_KEY.values(),
+        *(cls.message_key for cls in _app_exceptions()),
+    ]
+
+
+def _app_exceptions() -> Iterator[type[AppException]]:
+    pending = [AppException]
+    while pending:
+        cls = pending.pop()
+        yield cls
+        pending.extend(cls.__subclasses__())
+
+
+def test_every_language_has_the_same_keys() -> None:
+    for language, translations in LOCALES.items():
+        assert set(translations) == set(
+            ENGLISH
+        ), f"{language}: {sorted(set(translations) ^ set(ENGLISH))}"
+
+
+@pytest.mark.parametrize("language", [lang for lang in Language if lang != "en"])
+def test_translations_keep_every_placeholder(language: Language) -> None:
+    differing = {
+        key: (_placeholders(text), _placeholders(LOCALES[language][key]))
+        for key, text in ENGLISH.items()
+        if _placeholders(text) != _placeholders(LOCALES[language][key])
+    }
+
+    assert differing == {}
+
+
+def test_every_key_is_a_valid_translation_key() -> None:
+    assert [key for key in ENGLISH if not TRANSLATION_KEY_PATTERN.match(key)] == []
+
+
+def test_every_message_in_the_code_is_translated() -> None:
+    missing = sorted(set(_message_calls()) - set(ENGLISH))
+
+    assert missing == []
+
+
+def test_every_placeholder_is_given_a_value() -> None:
+    """A placeholder the code never fills shows through as `{name}`."""
+    unfilled = {
+        key: sorted(_placeholders(ENGLISH[key]) - params)
+        for key, params in _message_calls().items()
+        if key in ENGLISH and _placeholders(ENGLISH[key]) - params
+    }
+
+    assert unfilled == {}
+
+
+def test_every_custom_validation_error_is_translated() -> None:
+    missing = sorted(
+        f"validation.{error}"
+        for error in _custom_validation_types()
+        if f"validation.{error}" not in ENGLISH
+    )
+
+    assert missing == []
+
+
+def test_every_label_the_code_builds_is_translated() -> None:
+    assert sorted(set(_dynamic_keys()) - set(ENGLISH)) == []
