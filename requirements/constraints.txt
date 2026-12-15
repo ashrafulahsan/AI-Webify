@@ -1,0 +1,68 @@
+# Exact versions this project was last verified with (pip freeze of the dev
+# environment). Use as constraints, so a fresh install gets the same builds:
+#
+#     pip install -r requirements/dev.txt -c requirements/constraints.txt
+#
+# On Windows this matters beyond reproducibility: Smart App Control can block
+# a native wheel it has not seen before (psycopg-binary, pydantic-core,
+# SQLAlchemy's extensions), and these builds are the ones known to load.
+# Regenerate after an intentional upgrade:
+#
+#     pip freeze --exclude-editable > requirements/constraints.txt   (then re-add this header)
+
+alembic==1.19.1
+annotated-doc==0.0.5
+annotated-types==0.8.0
+anyio==4.14.2
+bcrypt==5.0.0
+black==26.5.1
+certifi==2026.7.22
+cfgv==3.5.0
+click==8.4.2
+colorama==0.4.6
+distlib==0.4.3
+dnspython==2.8.0
+email-validator==2.3.0
+fastapi==0.141.1
+filelock==3.32.3
+greenlet==3.5.5
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.8.0
+httpx==0.28.1
+identify==2.6.19
+idna==3.18
+iniconfig==2.3.0
+Mako==1.4.1
+MarkupSafe==3.0.3
+mypy_extensions==1.1.0
+nodeenv==1.10.0
+opentelemetry-api==1.46.1
+packaging==26.3
+pathspec==1.1.1
+platformdirs==4.11.3
+pluggy==1.6.0
+pre_commit==4.6.2
+psycopg==3.3.4
+psycopg-binary==3.3.4
+pydantic==2.13.4
+pydantic-settings==2.15.0
+pydantic_core==2.46.4
+Pygments==2.20.0
+PyJWT==2.13.0
+pytest==9.1.1
+pytest-asyncio==1.4.0
+python-discovery==1.5.2
+python-dotenv==1.2.2
+pytokens==0.4.1
+PyYAML==6.0.3
+ruff==0.16.3
+SQLAlchemy==2.0.52
+starlette==1.6.0
+typing-inspection==0.4.4
+typing_extensions==4.16.0
+tzdata==2026.3
+uvicorn==0.52.4
+virtualenv==21.7.4
+watchfiles==1.2.0
+websockets==17.0.1

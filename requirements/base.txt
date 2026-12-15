@@ -1,0 +1,17 @@
+# Runtime dependencies.
+
+# Web
+fastapi>=0.118.0
+uvicorn[standard]>=0.37.0
+pydantic>=2.12.0
+pydantic-settings>=2.11.0
+
+# Database
+sqlalchemy[asyncio]>=2.0.36,<2.1   # 2.1 loads compiled modules with no pure-Python fallback; Smart App Control can block them
+alembic>=1.14.0
+psycopg[binary]>=3.2     # async application and blocking Alembic driver
+
+# Auth
+bcrypt>=4.2.0
+pyjwt>=2.10.0
+email-validator>=2.2.0
