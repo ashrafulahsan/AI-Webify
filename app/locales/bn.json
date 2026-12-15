@@ -1,0 +1,522 @@
+{
+  "common": {
+    "api_running": "{name} চালু আছে।"
+  },
+  "messages": {
+    "success": "অনুরোধটি সফলভাবে সম্পন্ন হয়েছে।",
+    "created": "সফলভাবে তৈরি হয়েছে।",
+    "deleted": "সফলভাবে মুছে ফেলা হয়েছে।"
+  },
+  "health": {
+    "healthy": "সার্ভিস সচল আছে।",
+    "ready": "সার্ভিস প্রস্তুত।",
+    "database_unreachable": "ডেটাবেসের সাথে সংযোগ করা যাচ্ছে না।"
+  },
+  "errors": {
+    "bad_request": "অনুরোধটি প্রক্রিয়া করা যায়নি।",
+    "unauthorized": "প্রমাণীকরণের তথ্য নেই বা সঠিক নয়।",
+    "forbidden": "এই কাজটি করার অনুমতি আপনার নেই।",
+    "not_found": "অনুরোধ করা রিসোর্সটি পাওয়া যায়নি।",
+    "method_not_allowed": "এই এন্ডপয়েন্টে এই মেথড অনুমোদিত নয়।",
+    "conflict": "অনুরোধটি রিসোর্সের বর্তমান অবস্থার সাথে সাংঘর্ষিক।",
+    "validation_failed": "জমা দেওয়া তথ্য সঠিক নয়।",
+    "request_validation_failed": "জমা দেওয়া কিছু ঘরের তথ্য সঠিক নয়।",
+    "rate_limited": "অনেক বেশি অনুরোধ এসেছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    "internal": "আমাদের দিকে একটি সমস্যা হয়েছে।",
+    "unexpected": "একটি অপ্রত্যাশিত ত্রুটি ঘটেছে। আবার চেষ্টা করুন।",
+    "service_unavailable": "সার্ভিসটি সাময়িকভাবে বন্ধ আছে।",
+    "resource_not_found": "{resource} পাওয়া যায়নি।",
+    "slug_unusable": "'{value}'-এ URL-এ ব্যবহারযোগ্য কিছু নেই।",
+    "slug_taken": "{resource}: '{slug}' স্লাগটি ইতিমধ্যে ব্যবহৃত হচ্ছে।"
+  },
+  "resources": {
+    "item": "আইটেম",
+    "user": "ব্যবহারকারী",
+    "user_details": "ব্যবহারকারীর বিবরণ",
+    "user_identity": "সংযুক্ত অ্যাকাউন্ট",
+    "user_device": "ডিভাইস",
+    "refresh_token": "সেশন",
+    "password_reset_token": "পাসওয়ার্ড রিসেট লিংক",
+    "role": "রোল",
+    "permission": "অনুমতি",
+    "translation": "অনুবাদ",
+    "activity_log": "কার্যকলাপ লগের এন্ট্রি"
+  },
+  "validation": {
+    "invalid": "এই মানটি সঠিক নয়।",
+    "value_error": "এই মানটি সঠিক নয়।",
+    "missing": "এই ঘরটি পূরণ করা আবশ্যক।",
+    "extra_forbidden": "এই ঘরটি অনুমোদিত নয়।",
+    "string_type": "লেখা দিন।",
+    "string_too_short": "কমপক্ষে {min_length} অক্ষরের হতে হবে।",
+    "string_too_long": "সর্বোচ্চ {max_length} অক্ষরের হতে পারবে।",
+    "string_pattern_mismatch": "প্রয়োজনীয় ফরম্যাটের সাথে মেলে না।",
+    "int_type": "একটি পূর্ণসংখ্যা দিন।",
+    "int_parsing": "একটি পূর্ণসংখ্যা দিন।",
+    "int_from_float": "একটি পূর্ণসংখ্যা দিন।",
+    "float_type": "একটি সংখ্যা দিন।",
+    "float_parsing": "একটি সংখ্যা দিন।",
+    "bool_type": "true অথবা false দিন।",
+    "bool_parsing": "true অথবা false দিন।",
+    "uuid_type": "একটি সঠিক আইডি (UUID) দিন।",
+    "uuid_parsing": "একটি সঠিক আইডি (UUID) দিন।",
+    "datetime_type": "সঠিক তারিখ ও সময় দিন।",
+    "datetime_parsing": "সঠিক তারিখ ও সময় দিন।",
+    "datetime_from_date_parsing": "সঠিক তারিখ ও সময় দিন।",
+    "date_type": "সঠিক তারিখ দিন।",
+    "date_parsing": "সঠিক তারিখ দিন।",
+    "date_from_datetime_parsing": "সঠিক তারিখ দিন।",
+    "greater_than": "{gt}-এর চেয়ে বড় হতে হবে।",
+    "greater_than_equal": "{ge} বা তার বেশি হতে হবে।",
+    "less_than": "{lt}-এর চেয়ে ছোট হতে হবে।",
+    "less_than_equal": "{le} বা তার কম হতে হবে।",
+    "too_short": "কমপক্ষে {min_length}টি আইটেম থাকতে হবে।",
+    "too_long": "সর্বোচ্চ {max_length}টি আইটেম থাকতে পারবে।",
+    "enum": "এগুলোর যেকোনো একটি হতে হবে: {expected}।",
+    "literal_error": "এগুলোর যেকোনো একটি হতে হবে: {expected}।",
+    "list_type": "একটি তালিকা দিন।",
+    "dict_type": "একটি অবজেক্ট দিন।",
+    "model_type": "একটি অবজেক্ট দিন।",
+    "model_attributes_type": "একটি অবজেক্ট দিন।",
+    "json_invalid": "অনুরোধের বডি সঠিক JSON নয়।",
+    "json_type": "সঠিক JSON দিন।",
+    "url_type": "সঠিক URL দিন।",
+    "url_parsing": "সঠিক URL দিন।",
+    "email_invalid": "সঠিক ইমেইল ঠিকানা দিন।",
+    "password_too_short": "পাসওয়ার্ড কমপক্ষে {min_length} অক্ষরের হতে হবে।",
+    "password_too_long": "পাসওয়ার্ড সর্বোচ্চ {max_bytes} বাইটের হতে পারবে। বাংলা ও অন্যান্য অ-লাতিন অক্ষরের প্রতিটি কয়েক বাইট জায়গা নেয়।",
+    "identifier_required": "একটি ইমেইল ঠিকানা অথবা ফোন নম্বর দিন।",
+    "phone_blank": "ফোন নম্বর ফাঁকা রাখা যাবে না।",
+    "phone_characters": "ফোন নম্বরে শুধু অঙ্ক থাকতে পারবে।",
+    "phone_length": "ফোন নম্বরে {min_digits} থেকে {max_digits}টি অঙ্ক থাকতে হবে।",
+    "provider_not_social": "Google বা Facebook-এর মতো একটি সোশ্যাল সাইন-ইন প্রোভাইডার বেছে নিন।",
+    "name_blank": "নাম ফাঁকা রাখা যাবে না।",
+    "translation_key_invalid": "অনুবাদের কী ছোট হাতের অক্ষরের শব্দ, ডট দিয়ে যুক্ত, যেমন 'users.created'।",
+    "translations_empty": "ইমপোর্ট করার মতো কিছু নেই।",
+    "permission_code_invalid": "অনুমতির কোড ছোট হাতের 'resource.action' আকারে হয়, যেমন 'user.view'।",
+    "scopes_codes_unlisted": "'scopes'-এ এমন কোড আছে যা 'codes'-এ নেই: {codes}।"
+  },
+  "auth": {
+    "signed_in": "সাইন ইন হয়েছে।",
+    "account_created": "অ্যাকাউন্ট তৈরি হয়েছে।",
+    "session_renewed": "সেশন নবায়ন হয়েছে।",
+    "signed_out": "সাইন আউট হয়েছে।",
+    "signed_out_all": "সব সেশন থেকে সাইন আউট হয়েছে।",
+    "reset_requested": "অ্যাকাউন্টটি থাকলে একটি পাসওয়ার্ড রিসেট কোড পাঠানো হচ্ছে।",
+    "code_verified": "কোড যাচাই হয়েছে।",
+    "reset_link_checked": "রিসেট লিংক যাচাই করা হয়েছে।",
+    "password_reset_done": "পাসওয়ার্ড হালনাগাদ হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে সাইন ইন করতে পারবেন।",
+    "password_changed": "পাসওয়ার্ড পরিবর্তন হয়েছে।",
+    "profile_fetched": "প্রোফাইল আনা হয়েছে।",
+    "profile_updated": "প্রোফাইল হালনাগাদ হয়েছে।",
+    "details_fetched": "বিবরণ আনা হয়েছে।",
+    "details_empty": "এখনও কোনো বিবরণ যোগ করা হয়নি।",
+    "details_updated": "বিবরণ হালনাগাদ হয়েছে।",
+    "sessions_fetched": "সেশনের তালিকা আনা হয়েছে।",
+    "devices_fetched": "ডিভাইসের তালিকা আনা হয়েছে।",
+    "device_signed_out": "ডিভাইস থেকে সাইন আউট হয়েছে।",
+    "device_removed": "ডিভাইস সরানো হয়েছে।",
+    "devices_cleared": "সব জায়গা থেকে সাইন আউট করে সব ডিভাইস সরানো হয়েছে।",
+    "token_required": "এই এন্ডপয়েন্ট ব্যবহার করতে সাইন ইন করুন।",
+    "permission_required": "এই কাজের জন্য '{permission}' অনুমতি প্রয়োজন।",
+    "permissions_required_all": "এই কাজের জন্য এই সবগুলো অনুমতি প্রয়োজন: {permissions}।",
+    "permissions_required_any": "এই কাজের জন্য এগুলোর যেকোনো একটি অনুমতি প্রয়োজন: {permissions}।",
+    "invalid_credentials": "সাইন-ইনের তথ্য সঠিক নয়। যাচাই করে আবার চেষ্টা করুন।",
+    "wrong_portal_admin": "এই সাইন-ইন প্ল্যাটফর্মের কর্মীদের জন্য। গ্রাহক অ্যাকাউন্ট Webify অ্যাপে সাইন ইন করে।",
+    "wrong_portal_app": "এই সাইন-ইন গ্রাহকদের জন্য। কর্মীদের অ্যাকাউন্ট অ্যাডমিন প্যানেলে সাইন ইন করে।",
+    "signed_in_elsewhere": "এই অ্যাকাউন্টে অন্য একটি ডিভাইসে আগে থেকেই সাইন ইন করা আছে। আগে সেখান থেকে সাইন আউট করুন, অথবা ডিভাইস তালিকা থেকে সেটি সরান। সেটি হাতের কাছে না থাকলে পাসওয়ার্ড রিসেট করুন - এতে সব জায়গা থেকে সাইন আউট হয়ে যাবে।",
+    "device_limit_reached": "এই অ্যাকাউন্ট ইতিমধ্যে অনুমোদিত সর্বোচ্চ {limit}টি ডিভাইসে ব্যবহৃত হচ্ছে। সেগুলোর একটিতে সাইন ইন করে একটি ডিভাইস সরান।",
+    "invalid_otp": "কোডটি সঠিক নয় অথবা মেয়াদ শেষ হয়ে গেছে। নতুন কোডের অনুরোধ করুন।",
+    "register_email_taken": "এই ইমেইল ঠিকানায় আগে থেকেই একটি অ্যাকাউন্ট আছে। সাইন ইন করুন, অথবা পাসওয়ার্ড ভুলে গেলে রিসেট করুন।",
+    "register_phone_taken": "এই ফোন নম্বরে আগে থেকেই একটি অ্যাকাউন্ট আছে। সাইন ইন করুন, অথবা পাসওয়ার্ড ভুলে গেলে রিসেট করুন।",
+    "session_invalid": "এই সেশনটি আর বৈধ নয়।",
+    "session_ended_security": "নিরাপত্তার কারণে এই সেশনটি বন্ধ করা হয়েছে। আবার সাইন ইন করুন।",
+    "session_ended": "এই সেশনটি শেষ হয়েছে। সাইন ইন করুন।",
+    "session_expired": "এই সেশনের মেয়াদ শেষ হয়েছে। সাইন ইন করুন।",
+    "account_unavailable": "এই অ্যাকাউন্টটি আর পাওয়া যাচ্ছে না।",
+    "password_changed_sign_in": "এই অ্যাকাউন্টের পাসওয়ার্ড পরিবর্তন হয়েছে। আবার সাইন ইন করুন।",
+    "token_expired": "টোকেনের মেয়াদ শেষ হয়ে গেছে।",
+    "token_invalid": "টোকেনটি বৈধ নয়।",
+    "account_status_blocked": "এই অ্যাকাউন্ট দিয়ে সাইন ইন করা যাবে না (অবস্থা: {status})।",
+    "reset_link_invalid": "এই রিসেট লিংকটি আর বৈধ নয়। নতুন লিংকের অনুরোধ করুন।"
+  },
+  "users": {
+    "fetched": "ব্যবহারকারীর তালিকা আনা হয়েছে।",
+    "fetched_one": "ব্যবহারকারীর তথ্য আনা হয়েছে।",
+    "created": "ব্যবহারকারী তৈরি হয়েছে।",
+    "updated": "ব্যবহারকারী হালনাগাদ হয়েছে।",
+    "deleted": "ব্যবহারকারী মুছে ফেলা হয়েছে।",
+    "restored": "ব্যবহারকারী পুনরুদ্ধার হয়েছে।",
+    "password_set": "পাসওয়ার্ড সেট হয়েছে।",
+    "email_verified": "ইমেইল ঠিকানা যাচাই হয়েছে।",
+    "phone_verified": "ফোন নম্বর যাচাই হয়েছে।",
+    "roles_updated": "রোল হালনাগাদ হয়েছে।",
+    "roles_assigned": "রোল দেওয়া হয়েছে।",
+    "roles_revoked": "রোল প্রত্যাহার করা হয়েছে।",
+    "identities_fetched": "সংযুক্ত অ্যাকাউন্টের তালিকা আনা হয়েছে।",
+    "identity_linked": "অ্যাকাউন্ট সংযুক্ত হয়েছে।",
+    "identity_unlinked": "অ্যাকাউন্ট বিচ্ছিন্ন করা হয়েছে।",
+    "details_fetched": "ব্যবহারকারীর বিবরণ আনা হয়েছে।",
+    "details_created": "ব্যবহারকারীর বিবরণ তৈরি হয়েছে।",
+    "details_updated": "ব্যবহারকারীর বিবরণ হালনাগাদ হয়েছে।",
+    "details_deleted": "ব্যবহারকারীর বিবরণ মুছে ফেলা হয়েছে।",
+    "details_exist": "এই ব্যবহারকারীর বিবরণ আগে থেকেই আছে।",
+    "identifier_required": "একটি অ্যাকাউন্টে অন্তত একটি ইমেইল ঠিকানা বা ফোন নম্বর থাকতে হবে।",
+    "current_password_required": "বর্তমান পাসওয়ার্ড দিন।",
+    "current_password_incorrect": "বর্তমান পাসওয়ার্ড সঠিক নয়।",
+    "identity_already_linked": "এই {provider} অ্যাকাউন্টটি আগে থেকেই সংযুক্ত।",
+    "identity_owned_by_other": "ওই {provider} অ্যাকাউন্টটি অন্য একজন ব্যবহারকারীর।",
+    "identity_provider_taken": "এই ব্যবহারকারীর সাথে আগে থেকেই একটি {provider} অ্যাকাউন্ট সংযুক্ত আছে।",
+    "identity_not_linked": "এই ব্যবহারকারীর সাথে কোনো {provider} অ্যাকাউন্ট সংযুক্ত নেই।",
+    "identity_last_sign_in": "এই অ্যাকাউন্টে সাইন ইন করার এটিই একমাত্র উপায়। বিচ্ছিন্ন করার আগে একটি পাসওয়ার্ড সেট করুন।",
+    "provider_not_social": "'{provider}' কোনো সোশ্যাল সাইন-ইন প্রোভাইডার নয়।",
+    "identity_email_unverified": "{provider} '{email}' যাচাই করেনি, এবং এই ঠিকানায় আগে থেকেই একটি অ্যাকাউন্ট আছে। আগে পাসওয়ার্ড দিয়ে সাইন ইন করুন, তারপর প্রোফাইল থেকে {provider} সংযুক্ত করুন।",
+    "identity_no_email": "{provider} কোনো ইমেইল ঠিকানা দেয়নি, তাই এটি দিয়ে অ্যাকাউন্ট তৈরি করা যাবে না।",
+    "email_taken": "'{email}' আগে থেকেই নিবন্ধিত।",
+    "phone_taken": "'{phone}' আগে থেকেই নিবন্ধিত।"
+  },
+  "roles": {
+    "fetched": "রোলের তালিকা আনা হয়েছে।",
+    "fetched_one": "রোল আনা হয়েছে।",
+    "created": "রোল তৈরি হয়েছে।",
+    "updated": "রোল হালনাগাদ হয়েছে।",
+    "deleted": "রোল মুছে ফেলা হয়েছে।",
+    "restored": "রোল পুনরুদ্ধার হয়েছে।",
+    "unknown": "অজানা রোল '{role}'।",
+    "default_missing": "ডিফল্ট '{role}' রোলটি নেই। ডেটাবেস মাইগ্রেশন চালান।",
+    "name_taken": "'{name}' নামে একটি রোল আগে থেকেই আছে।",
+    "deleted_name_taken": "মুছে ফেলা একটি রোলের নাম এখনও '{name}'। সেটি পুনরুদ্ধার করুন, অথবা নামটি আবার ব্যবহারের আগে সেটির নাম বদলান।",
+    "system_level_locked": "সিস্টেম রোল '{role}'-এর লেভেল পরিবর্তন করা যাবে না।",
+    "system_slug_locked": "সিস্টেম রোল '{role}'-এর স্লাগ পরিবর্তন করা যাবে না।",
+    "system_undeletable": "'{role}' একটি সিস্টেম রোল, এটি মুছে ফেলা যাবে না।",
+    "policy": {
+      "wider_scope": "{code} '{scope}' পরিসরে (আপনার পরিসর '{yours}')",
+      "grant_beyond_own": "আপনি শুধু নিজের অনুমতিগুলোই দিতে পারবেন, আপনার পরিসরের চেয়ে বড় পরিসরে নয়: {permissions}।",
+      "assign_outranks": "আপনি '{role}' দিতে পারবেন না: এটি আপনার রোলের চেয়ে উঁচু।",
+      "assign_grants_beyond": "আপনি '{role}' দিতে পারবেন না: এটি এমন অনুমতি দেয় যা আপনার নেই - {permissions}।",
+      "choose_roles_requires": "নতুন অ্যাকাউন্টের রোল বেছে নিতে '{permission}' অনুমতি প্রয়োজন।",
+      "account_outranks": "এই অ্যাকাউন্টটি আপনার চেয়ে উঁচু, তাই আপনি এটি পরিবর্তন করতে পারবেন না।",
+      "must_outrank": "শুধু '{role}'-এর চেয়ে উঁচু রোলই এটি, এর অনুমতি বা এর অস্তিত্ব পরিবর্তন করতে পারে।",
+      "level_below_own": "আপনি যে রোল তৈরি করবেন বা সরাবেন, তা আপনার নিজের লেভেলের ({level}) নিচে থাকতে হবে।"
+    }
+  },
+  "permissions": {
+    "fetched": "অনুমতির তালিকা আনা হয়েছে।",
+    "fetched_one": "অনুমতি আনা হয়েছে।",
+    "created": "অনুমতি তৈরি হয়েছে।",
+    "updated": "অনুমতি হালনাগাদ হয়েছে।",
+    "deleted": "অনুমতি মুছে ফেলা হয়েছে।",
+    "resources_fetched": "রিসোর্সের তালিকা আনা হয়েছে।",
+    "scopes_fetched": "ডেটা পরিসরের তালিকা আনা হয়েছে।",
+    "endpoints_fetched": "এন্ডপয়েন্টের তালিকা আনা হয়েছে।",
+    "role_fetched": "রোলের অনুমতিগুলো আনা হয়েছে।",
+    "role_updated": "রোলের অনুমতিগুলো হালনাগাদ হয়েছে।",
+    "granted": "অনুমতি দেওয়া হয়েছে।",
+    "revoked": "অনুমতি প্রত্যাহার করা হয়েছে।",
+    "checked": "অনুমতি যাচাই করা হয়েছে।",
+    "already_exists": "'{code}' অনুমতিটি আগে থেকেই আছে।",
+    "system_undeletable": "'{code}' একটি সিস্টেম অনুমতি, এটি মুছে ফেলা যাবে না।",
+    "still_granted": "'{code}' এখনও {count}টি রোলকে দেওয়া আছে। আগে সেগুলো থেকে প্রত্যাহার করুন।",
+    "scope_only": "{code} (শুধু {scopes})",
+    "scope_refused": "এই অনুমতিগুলো চাওয়া পরিসরে দেওয়া যাবে না: {permissions}।",
+    "unknown_codes": "অজানা অনুমতি কোড: {codes}।"
+  },
+  "translations": {
+    "fetched": "অনুবাদের তালিকা আনা হয়েছে।",
+    "entry_fetched": "অনুবাদ আনা হয়েছে।",
+    "namespaces_fetched": "নেমস্পেসের তালিকা আনা হয়েছে।",
+    "missing_fetched": "অনুপস্থিত অনুবাদের তালিকা আনা হয়েছে।",
+    "created": "অনুবাদ যোগ হয়েছে।",
+    "updated": "অনুবাদ সংরক্ষণ হয়েছে।",
+    "deleted": "অনুবাদ সরানো হয়েছে।",
+    "imported": "{count}টি অনুবাদ ইমপোর্ট হয়েছে।",
+    "synced": "{count}টি অনুপস্থিত অনুবাদ যোগ হয়েছে।",
+    "already_exists": "'{key}'-এর '{language}' ভাষার অনুবাদ আগে থেকেই আছে।"
+  },
+  "activity_logs": {
+    "fetched": "কার্যকলাপের তালিকা আনা হয়েছে।",
+    "history_fetched": "ইতিহাস আনা হয়েছে।",
+    "entry_fetched": "এন্ট্রি আনা হয়েছে।"
+  },
+  "activity": {
+    "auth": {
+      "login": "{name} সাইন ইন করেছেন।",
+      "login_unknown": "সাইন ইন ব্যর্থ: '{identifier}'-এর সাথে কোনো অ্যাকাউন্ট মেলেনি।",
+      "login_wrong_password": "'{identifier}'-এর সাইন ইন ব্যর্থ: পাসওয়ার্ড ভুল।",
+      "login_status": "সাইন ইন প্রত্যাখ্যাত: অ্যাকাউন্টের অবস্থা {status}।",
+      "login_wrong_portal": "সাইন ইন প্রত্যাখ্যাত: এই অ্যাকাউন্ট {portal} দিয়ে সাইন ইন করে।",
+      "login_refused": "সাইন ইন প্রত্যাখ্যাত: {reason}",
+      "social_login": "{name} {provider} দিয়ে সাইন ইন করেছেন।",
+      "social_signup": "{name} {provider} দিয়ে নিবন্ধন করেছেন।",
+      "social_login_status": "{provider} সাইন ইন প্রত্যাখ্যাত: অ্যাকাউন্টের অবস্থা {status}।",
+      "social_login_wrong_portal": "{provider} সাইন ইন প্রত্যাখ্যাত: এই অ্যাকাউন্ট {portal} দিয়ে সাইন ইন করে।",
+      "social_login_refused": "{provider} সাইন ইন প্রত্যাখ্যাত: {reason}",
+      "token_refresh": "{name} সেশন নবায়ন করেছেন।",
+      "token_reuse": "একটি ব্যবহৃত সেশন টোকেন আবার ব্যবহার করা হয়েছে, তাই অ্যাকাউন্টের সব সেশন বন্ধ করা হয়েছে।",
+      "logout_session": "একটি সেশন থেকে সাইন আউট হয়েছে।",
+      "logout_device": "এই ডিভাইস থেকে সাইন আউট হয়েছে।",
+      "logout_all": "সব জায়গা থেকে সাইন আউট; {count}টি সেশন বন্ধ হয়েছে।",
+      "password_changed": "{name} পাসওয়ার্ড পরিবর্তন করেছেন; অন্য {count}টি সেশন বন্ধ হয়েছে।",
+      "password_reset": "{name} পাসওয়ার্ড রিসেট করেছেন; {count}টি সেশন বন্ধ হয়েছে।",
+      "reset_requested": "{name} {via}-এর মাধ্যমে পাসওয়ার্ড রিসেট কোড চেয়েছেন।",
+      "reset_links_purged": "মেয়াদোত্তীর্ণ {count}টি পাসওয়ার্ড রিসেট লিংক সরানো হয়েছে।",
+      "device_signed_out": "{device} থেকে সাইন আউট হয়েছে।",
+      "device_removed": "{device} ডিভাইসটি সরানো হয়েছে।",
+      "devices_cleared": "সব জায়গা থেকে সাইন আউট: {sessions}টি সেশন বন্ধ ও {devices}টি ডিভাইস সরানো হয়েছে।"
+    },
+    "users": {
+      "created": "{user} অ্যাকাউন্ট তৈরি হয়েছে।",
+      "created_social": "{provider}-এর মাধ্যমে {user} অ্যাকাউন্ট তৈরি হয়েছে।",
+      "updated": "{user} হালনাগাদ হয়েছে ({fields})।",
+      "deleted": "{user} অ্যাকাউন্ট মুছে ফেলা হয়েছে।",
+      "restored": "{user} অ্যাকাউন্ট পুনরুদ্ধার হয়েছে।",
+      "password_set": "{name}-এর জন্য পাসওয়ার্ড সেট করা হয়েছে।",
+      "verified": "{name}-এর {contact} যাচাই হয়েছে।",
+      "login_recorded": "{name}-এর সাইন ইন রেকর্ড করা হয়েছে।",
+      "roles_granted": "{user}-কে রোল দেওয়া হয়েছে; এখনকার রোল: {roles}।",
+      "roles_revoked": "{user} থেকে রোল প্রত্যাহার করা হয়েছে; এখনকার রোল: {roles}।",
+      "roles_replaced": "{user}-এর রোল নির্ধারণ করা হয়েছে: {roles}।",
+      "identity_linked": "{user}-এর সাথে একটি {provider} অ্যাকাউন্ট সংযুক্ত হয়েছে।",
+      "identity_matched": "ইমেইল ঠিকানা মিলিয়ে {provider} সাইন-ইনকে বিদ্যমান অ্যাকাউন্ট {user}-এর সাথে যুক্ত করা হয়েছে।",
+      "identity_unlinked": "{user} থেকে {provider} অ্যাকাউন্ট বিচ্ছিন্ন করা হয়েছে।",
+      "details_created": "{name}-এর বিবরণ যোগ হয়েছে।",
+      "details_updated": "ব্যবহারকারী {user_id}-এর বিবরণ হালনাগাদ হয়েছে।",
+      "details_deleted": "ব্যবহারকারী {user_id}-এর বিবরণ মুছে ফেলা হয়েছে।"
+    },
+    "roles": {
+      "created": "{role} রোল তৈরি হয়েছে।",
+      "updated": "{role} রোল হালনাগাদ হয়েছে ({fields})।",
+      "deleted": "{role} রোল মুছে ফেলা হয়েছে।",
+      "restored": "{role} রোল পুনরুদ্ধার হয়েছে।",
+      "seeded": "{count}টি সিস্টেম রোল যোগ হয়েছে।"
+    },
+    "permissions": {
+      "created": "{code} অনুমতি তৈরি হয়েছে।",
+      "updated": "{code} অনুমতি হালনাগাদ হয়েছে।",
+      "deleted": "{code} অনুমতি মুছে ফেলা হয়েছে।",
+      "granted": "{role} রোলকে {count}টি অনুমতি দেওয়া হয়েছে।",
+      "revoked": "{role} রোল থেকে {count}টি অনুমতি প্রত্যাহার করা হয়েছে।",
+      "replaced": "{role} রোলের অনুমতি নির্ধারণ করা হয়েছে (মোট {count}টি)।",
+      "seeded": "{count}টি সিস্টেম অনুমতি যোগ হয়েছে।",
+      "defaults_seeded": "{count}টি রোলকে ডিফল্ট অনুমতি দেওয়া হয়েছে: {roles}।",
+      "narrowed": "{count}টি অনুমতির পরিসর অনুমোদিত সীমায় কমানো হয়েছে।"
+    },
+    "translations": {
+      "created": "{key}-এর '{language}' অনুবাদ যোগ হয়েছে।",
+      "updated": "{key}-এর '{language}' অনুবাদ হালনাগাদ হয়েছে।",
+      "deleted": "{key}-এর '{language}' অনুবাদ সরানো হয়েছে।",
+      "imported": "{count}টি '{language}' অনুবাদ ইমপোর্ট হয়েছে।"
+    }
+  },
+  "labels": {
+    "none": "কোনোটি নয়",
+    "permission_name": "{resource} {action}",
+    "permission_action": {
+      "view": "দেখা",
+      "create": "তৈরি",
+      "update": "হালনাগাদ",
+      "delete": "মুছে ফেলা",
+      "assign": "বরাদ্দ",
+      "import": "ইমপোর্ট",
+      "export": "এক্সপোর্ট"
+    },
+    "permission_resource": {
+      "user": "ব্যবহারকারী",
+      "role": "রোল",
+      "permission": "অনুমতি",
+      "translation": "অনুবাদ",
+      "activity_log": "কার্যকলাপের লগ"
+    },
+    "permission_group": {
+      "user": "ব্যবহারকারী",
+      "role": "রোল",
+      "permission": "অনুমতি",
+      "translation": "অনুবাদ",
+      "activity_log": "কার্যকলাপের লগ"
+    },
+    "permission": {
+      "user": {
+        "view": {
+          "description": "ব্যবহারকারীর অ্যাকাউন্ট ও বিবরণ দেখা।"
+        },
+        "create": {
+          "description": "ব্যবহারকারীর অ্যাকাউন্ট তৈরি করা।"
+        },
+        "update": {
+          "description": "ব্যবহারকারীর অ্যাকাউন্ট, অবস্থা ও বিবরণ সম্পাদনা করা।"
+        },
+        "delete": {
+          "description": "ব্যবহারকারীর অ্যাকাউন্ট মুছে ফেলা ও পুনরুদ্ধার করা।"
+        }
+      },
+      "role": {
+        "view": {
+          "description": "রোল এবং সেগুলো কী অনুমতি দেয় তা দেখা।"
+        },
+        "create": {
+          "description": "রোল তৈরি করা।"
+        },
+        "update": {
+          "description": "রোলের নাম ও লেভেল পরিবর্তন করা।"
+        },
+        "delete": {
+          "description": "রোল মুছে ফেলা ও পুনরুদ্ধার করা।"
+        },
+        "assign": {
+          "description": "অ্যাকাউন্টকে রোল দেওয়া ও ফিরিয়ে নেওয়া।"
+        }
+      },
+      "permission": {
+        "view": {
+          "description": "অনুমতি, ডেটা পরিসর ও এন্ডপয়েন্ট দেখা।"
+        },
+        "create": {
+          "description": "নতুন অনুমতি তৈরি করা।"
+        },
+        "update": {
+          "description": "অনুমতির নাম ও বিবরণ সম্পাদনা করা।"
+        },
+        "delete": {
+          "description": "যে অনুমতি কোনো রোলে নেই তা মুছে ফেলা।"
+        },
+        "assign": {
+          "description": "রোলকে অনুমতি দেওয়া ও প্রত্যাহার করা।"
+        }
+      },
+      "translation": {
+        "view": {
+          "description": "অনুপস্থিতগুলোসহ সব অনুবাদ দেখা।"
+        },
+        "create": {
+          "description": "অনুবাদ যোগ করা।"
+        },
+        "update": {
+          "description": "অনুবাদ সম্পাদনা করা।"
+        },
+        "delete": {
+          "description": "অনুবাদ সরানো।"
+        },
+        "import": {
+          "description": "অনুবাদ ফাইল ইমপোর্ট করা ও অনুপস্থিত কী যোগ করা।"
+        }
+      },
+      "activity_log": {
+        "view": {
+          "description": "কার্যকলাপের লগ দেখা।"
+        },
+        "export": {
+          "description": "কার্যকলাপের লগ এক্সপোর্ট করা।"
+        }
+      }
+    },
+    "role": {
+      "super_admin": {
+        "name": "সুপার অ্যাডমিন",
+        "description": "প্ল্যাটফর্মের সব অংশে সীমাহীন অ্যাক্সেস।"
+      },
+      "admin": {
+        "name": "অ্যাডমিন",
+        "description": "ব্যবহারকারী, রোল ও প্ল্যাটফর্মের সেটিংস পরিচালনা করেন।"
+      },
+      "support": {
+        "name": "সাপোর্ট",
+        "description": "গ্রাহকদের অ্যাকাউন্ট ও ওয়েবসাইট নিয়ে সহায়তা করেন।"
+      },
+      "content_editor": {
+        "name": "কনটেন্ট এডিটর",
+        "description": "প্ল্যাটফর্মের লেখা ও অনুবাদ হালনাগাদ রাখেন।"
+      },
+      "customer": {
+        "name": "গ্রাহক",
+        "description": "প্ল্যাটফর্মে নিজের ওয়েবসাইট তৈরি ও পরিচালনা করেন।"
+      }
+    },
+    "data_scope": {
+      "own": "নিজের",
+      "assigned": "নির্ধারিত",
+      "all": "সব"
+    },
+    "user_status": {
+      "pending": "অপেক্ষমাণ",
+      "active": "সক্রিয়",
+      "suspended": "স্থগিত",
+      "deactivated": "নিষ্ক্রিয়"
+    },
+    "activity_action": {
+      "create": "তৈরি",
+      "update": "হালনাগাদ",
+      "delete": "মুছে ফেলা",
+      "restore": "পুনরুদ্ধার",
+      "status_change": "অবস্থা পরিবর্তন",
+      "login": "সাইন ইন",
+      "login_failed": "ব্যর্থ সাইন ইন",
+      "logout": "সাইন আউট",
+      "token_refresh": "সেশন নবায়ন",
+      "social_login": "সোশ্যাল সাইন ইন",
+      "account_link": "অ্যাকাউন্ট সংযুক্তি",
+      "account_unlink": "অ্যাকাউন্ট বিচ্ছিন্নকরণ",
+      "password_reset_request": "পাসওয়ার্ড রিসেটের অনুরোধ",
+      "password_reset": "পাসওয়ার্ড রিসেট",
+      "password_change": "পাসওয়ার্ড পরিবর্তন",
+      "verify": "যাচাই",
+      "role_assign": "রোল প্রদান",
+      "role_revoke": "রোল প্রত্যাহার",
+      "permission_grant": "অনুমতি প্রদান",
+      "permission_revoke": "অনুমতি প্রত্যাহার",
+      "import": "ইমপোর্ট",
+      "export": "এক্সপোর্ট",
+      "view": "দেখা"
+    },
+    "activity_module": {
+      "auth": "প্রমাণীকরণ",
+      "users": "ব্যবহারকারী",
+      "roles": "রোল",
+      "permissions": "অনুমতি",
+      "translations": "অনুবাদ",
+      "system": "সিস্টেম"
+    },
+    "activity_status": {
+      "success": "সফল",
+      "failure": "ব্যর্থ"
+    },
+    "auth_provider": {
+      "password": "পাসওয়ার্ড",
+      "google": "Google",
+      "facebook": "Facebook"
+    },
+    "identifier_type": {
+      "email": "ইমেইল ঠিকানা",
+      "phone": "ফোন নম্বর"
+    },
+    "sign_in_portal": {
+      "admin": "অ্যাডমিন প্যানেল",
+      "app": "Webify অ্যাপ"
+    },
+    "device_name": "{device} ({browser})",
+    "device": {
+      "unknown": "অজানা ডিভাইস",
+      "iphone": "আইফোন",
+      "ipad": "আইপ্যাড",
+      "android_phone": "অ্যান্ড্রয়েড ফোন",
+      "android_tablet": "অ্যান্ড্রয়েড ট্যাবলেট",
+      "windows": "উইন্ডোজ কম্পিউটার",
+      "mac": "ম্যাক",
+      "chromebook": "ক্রোমবুক",
+      "linux": "লিনাক্স কম্পিউটার"
+    },
+    "device_kind": {
+      "mobile": "মোবাইল",
+      "desktop": "ডেস্কটপ"
+    },
+    "revocation_reason": {
+      "logout": "সাইন আউট",
+      "logout_all": "সব জায়গা থেকে সাইন আউট",
+      "rotated": "নবায়িত",
+      "reuse_detected": "টোকেনের পুনর্ব্যবহার ধরা পড়েছে",
+      "account_closed": "অ্যাকাউন্ট বন্ধ",
+      "password_changed": "পাসওয়ার্ড পরিবর্তিত",
+      "device_removed": "ডিভাইস সরানো হয়েছে",
+      "single_session": "অন্য ডিভাইসে সাইন ইন"
+    }
+  }
+}

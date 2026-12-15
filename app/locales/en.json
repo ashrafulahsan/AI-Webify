@@ -1,0 +1,522 @@
+{
+  "common": {
+    "api_running": "{name} is running."
+  },
+  "messages": {
+    "success": "Request completed successfully.",
+    "created": "Created successfully.",
+    "deleted": "Deleted successfully."
+  },
+  "health": {
+    "healthy": "Service is healthy.",
+    "ready": "Service is ready.",
+    "database_unreachable": "The database is unreachable."
+  },
+  "errors": {
+    "bad_request": "The request could not be processed.",
+    "unauthorized": "Authentication credentials are missing or invalid.",
+    "forbidden": "You do not have permission to perform this action.",
+    "not_found": "The requested resource was not found.",
+    "method_not_allowed": "This method is not allowed for this endpoint.",
+    "conflict": "The request conflicts with the current state of the resource.",
+    "validation_failed": "The submitted data is invalid.",
+    "request_validation_failed": "Some of the submitted fields are invalid.",
+    "rate_limited": "Too many requests. Please try again later.",
+    "internal": "Something went wrong on our side.",
+    "unexpected": "An unexpected error occurred. Please try again.",
+    "service_unavailable": "The service is temporarily unavailable.",
+    "resource_not_found": "{resource} not found.",
+    "slug_unusable": "'{value}' has nothing in it that can be used in a URL.",
+    "slug_taken": "{resource}: the slug '{slug}' is already in use."
+  },
+  "resources": {
+    "item": "Item",
+    "user": "User",
+    "user_details": "User details",
+    "user_identity": "Linked account",
+    "user_device": "Device",
+    "refresh_token": "Session",
+    "password_reset_token": "Password reset link",
+    "role": "Role",
+    "permission": "Permission",
+    "translation": "Translation",
+    "activity_log": "Activity log entry"
+  },
+  "validation": {
+    "invalid": "This value is not valid.",
+    "value_error": "This value is not valid.",
+    "missing": "This field is required.",
+    "extra_forbidden": "This field is not allowed.",
+    "string_type": "Enter text.",
+    "string_too_short": "Must be at least {min_length} characters.",
+    "string_too_long": "Must be at most {max_length} characters.",
+    "string_pattern_mismatch": "Does not match the required format.",
+    "int_type": "Enter a whole number.",
+    "int_parsing": "Enter a whole number.",
+    "int_from_float": "Enter a whole number.",
+    "float_type": "Enter a number.",
+    "float_parsing": "Enter a number.",
+    "bool_type": "Enter true or false.",
+    "bool_parsing": "Enter true or false.",
+    "uuid_type": "Enter a valid ID (UUID).",
+    "uuid_parsing": "Enter a valid ID (UUID).",
+    "datetime_type": "Enter a valid date and time.",
+    "datetime_parsing": "Enter a valid date and time.",
+    "datetime_from_date_parsing": "Enter a valid date and time.",
+    "date_type": "Enter a valid date.",
+    "date_parsing": "Enter a valid date.",
+    "date_from_datetime_parsing": "Enter a valid date.",
+    "greater_than": "Must be greater than {gt}.",
+    "greater_than_equal": "Must be {ge} or more.",
+    "less_than": "Must be less than {lt}.",
+    "less_than_equal": "Must be {le} or less.",
+    "too_short": "Must have at least {min_length} item(s).",
+    "too_long": "Must have at most {max_length} item(s).",
+    "enum": "Must be one of: {expected}.",
+    "literal_error": "Must be one of: {expected}.",
+    "list_type": "Enter a list.",
+    "dict_type": "Enter an object.",
+    "model_type": "Enter an object.",
+    "model_attributes_type": "Enter an object.",
+    "json_invalid": "The request body is not valid JSON.",
+    "json_type": "Enter valid JSON.",
+    "url_type": "Enter a valid URL.",
+    "url_parsing": "Enter a valid URL.",
+    "email_invalid": "Enter a valid email address.",
+    "password_too_short": "Password must be at least {min_length} characters.",
+    "password_too_long": "Password must be at most {max_bytes} bytes. Accented and non-Latin characters take several bytes each.",
+    "identifier_required": "Enter an email address or a phone number.",
+    "phone_blank": "Phone number cannot be blank.",
+    "phone_characters": "Phone number may only contain digits.",
+    "phone_length": "Phone number must have between {min_digits} and {max_digits} digits.",
+    "provider_not_social": "Choose a social sign-in provider, such as Google or Facebook.",
+    "name_blank": "The name cannot be blank.",
+    "translation_key_invalid": "Translation keys are lowercase words joined by dots, for example 'users.created'.",
+    "translations_empty": "There is nothing to import.",
+    "permission_code_invalid": "Permission codes are lowercase 'resource.action', for example 'user.view'.",
+    "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}."
+  },
+  "auth": {
+    "signed_in": "Signed in.",
+    "account_created": "Account created.",
+    "session_renewed": "Session renewed.",
+    "signed_out": "Signed out.",
+    "signed_out_all": "Signed out of every session.",
+    "reset_requested": "If that account exists, a password reset code is on its way.",
+    "code_verified": "Code verified.",
+    "reset_link_checked": "Reset link checked.",
+    "password_reset_done": "Password updated. You can now sign in with it.",
+    "password_changed": "Password changed.",
+    "profile_fetched": "Profile fetched.",
+    "profile_updated": "Profile updated.",
+    "details_fetched": "Details fetched.",
+    "details_empty": "No details recorded yet.",
+    "details_updated": "Details updated.",
+    "sessions_fetched": "Sessions fetched.",
+    "devices_fetched": "Devices fetched.",
+    "device_signed_out": "Signed out of the device.",
+    "device_removed": "Device removed.",
+    "devices_cleared": "Signed out everywhere and removed every device.",
+    "token_required": "Sign in to use this endpoint.",
+    "permission_required": "This action needs the '{permission}' permission.",
+    "permissions_required_all": "This action needs all of these permissions: {permissions}.",
+    "permissions_required_any": "This action needs one of these permissions: {permissions}.",
+    "invalid_credentials": "Those sign-in details are incorrect. Please check them and try again.",
+    "wrong_portal_admin": "This sign-in is for platform staff. Customer accounts sign in to the Webify app.",
+    "wrong_portal_app": "This sign-in is for customers. Staff accounts sign in to the admin panel.",
+    "signed_in_elsewhere": "This account is already signed in on another device. Sign out there first, or remove that device under Devices. Can't reach it? Reset your password - that signs you out everywhere.",
+    "device_limit_reached": "This account is already used on {limit} devices, the most allowed. Sign in on one of them and remove a device to free a place.",
+    "invalid_otp": "This code is invalid or has expired. Please ask for a new one.",
+    "register_email_taken": "An account with this email address already exists. Sign in, or reset your password if you have forgotten it.",
+    "register_phone_taken": "An account with this phone number already exists. Sign in, or reset your password if you have forgotten it.",
+    "session_invalid": "This session is no longer valid.",
+    "session_ended_security": "This session was ended for security reasons. Please sign in again.",
+    "session_ended": "This session has ended. Please sign in.",
+    "session_expired": "This session has expired. Please sign in.",
+    "account_unavailable": "This account is no longer available.",
+    "password_changed_sign_in": "The password for this account has changed. Please sign in again.",
+    "token_expired": "This token has expired.",
+    "token_invalid": "This token is not valid.",
+    "account_status_blocked": "This account cannot sign in (status: {status}).",
+    "reset_link_invalid": "This reset link is no longer valid. Please ask for a new one."
+  },
+  "users": {
+    "fetched": "Users fetched.",
+    "fetched_one": "User fetched.",
+    "created": "User created.",
+    "updated": "User updated.",
+    "deleted": "User deleted.",
+    "restored": "User restored.",
+    "password_set": "Password set.",
+    "email_verified": "Email address verified.",
+    "phone_verified": "Phone number verified.",
+    "roles_updated": "Roles updated.",
+    "roles_assigned": "Roles assigned.",
+    "roles_revoked": "Roles revoked.",
+    "identities_fetched": "Linked accounts fetched.",
+    "identity_linked": "Account linked.",
+    "identity_unlinked": "Account unlinked.",
+    "details_fetched": "User details fetched.",
+    "details_created": "User details created.",
+    "details_updated": "User details updated.",
+    "details_deleted": "User details deleted.",
+    "details_exist": "This user already has details.",
+    "identifier_required": "An account must keep an email address or a phone number.",
+    "current_password_required": "Enter your current password.",
+    "current_password_incorrect": "The current password is incorrect.",
+    "identity_already_linked": "This {provider} account is already linked.",
+    "identity_owned_by_other": "That {provider} account belongs to another user.",
+    "identity_provider_taken": "This user already has a {provider} account linked.",
+    "identity_not_linked": "No {provider} account is linked to this user.",
+    "identity_last_sign_in": "This is the only way to sign in to this account. Set a password before unlinking it.",
+    "provider_not_social": "'{provider}' is not a social sign-in provider.",
+    "identity_email_unverified": "{provider} has not verified '{email}', and an account already uses that address. Sign in with your password first, then link {provider} from your profile.",
+    "identity_no_email": "{provider} did not share an email address, so no account can be created from it.",
+    "email_taken": "'{email}' is already registered.",
+    "phone_taken": "'{phone}' is already registered."
+  },
+  "roles": {
+    "fetched": "Roles fetched.",
+    "fetched_one": "Role fetched.",
+    "created": "Role created.",
+    "updated": "Role updated.",
+    "deleted": "Role deleted.",
+    "restored": "Role restored.",
+    "unknown": "Unknown role '{role}'.",
+    "default_missing": "The default '{role}' role is missing. Run the database migrations.",
+    "name_taken": "A role named '{name}' already exists.",
+    "deleted_name_taken": "A deleted role is still named '{name}'. Restore it, or rename it before reusing the name.",
+    "system_level_locked": "The level of the system role '{role}' cannot be changed.",
+    "system_slug_locked": "The slug of the system role '{role}' cannot be changed.",
+    "system_undeletable": "'{role}' is a system role and cannot be deleted.",
+    "policy": {
+      "wider_scope": "{code} at '{scope}' (yours is '{yours}')",
+      "grant_beyond_own": "You can only grant permissions you hold, at a scope no wider than yours: {permissions}.",
+      "assign_outranks": "You cannot assign '{role}': it outranks your role.",
+      "assign_grants_beyond": "You cannot assign '{role}': it grants permissions you do not hold - {permissions}.",
+      "choose_roles_requires": "Choosing a new account's roles needs the '{permission}' permission.",
+      "account_outranks": "This account outranks yours, so you cannot change it.",
+      "must_outrank": "Only a role above '{role}' can change it, its permissions or whether it exists.",
+      "level_below_own": "A role you create or move must sit below your own level ({level})."
+    }
+  },
+  "permissions": {
+    "fetched": "Permissions fetched.",
+    "fetched_one": "Permission fetched.",
+    "created": "Permission created.",
+    "updated": "Permission updated.",
+    "deleted": "Permission deleted.",
+    "resources_fetched": "Resources fetched.",
+    "scopes_fetched": "Data scopes fetched.",
+    "endpoints_fetched": "Endpoints fetched.",
+    "role_fetched": "Role permissions fetched.",
+    "role_updated": "Role permissions updated.",
+    "granted": "Permissions granted.",
+    "revoked": "Permissions revoked.",
+    "checked": "Permission checked.",
+    "already_exists": "Permission '{code}' already exists.",
+    "system_undeletable": "'{code}' is a system permission and cannot be deleted.",
+    "still_granted": "'{code}' is still granted to {count} role(s). Revoke it from them first.",
+    "scope_only": "{code} (only {scopes})",
+    "scope_refused": "These permissions cannot be granted at the scope asked for: {permissions}.",
+    "unknown_codes": "Unknown permission code(s): {codes}."
+  },
+  "translations": {
+    "fetched": "Translations fetched.",
+    "entry_fetched": "Translation fetched.",
+    "namespaces_fetched": "Namespaces fetched.",
+    "missing_fetched": "Missing translations fetched.",
+    "created": "Translation added.",
+    "updated": "Translation saved.",
+    "deleted": "Translation removed.",
+    "imported": "Imported {count} translation(s).",
+    "synced": "Added {count} missing translation(s).",
+    "already_exists": "'{key}' already has a translation in '{language}'."
+  },
+  "activity_logs": {
+    "fetched": "Activity fetched.",
+    "history_fetched": "History fetched.",
+    "entry_fetched": "Entry fetched."
+  },
+  "activity": {
+    "auth": {
+      "login": "{name} signed in.",
+      "login_unknown": "Sign-in failed: no account matches '{identifier}'.",
+      "login_wrong_password": "Sign-in failed for '{identifier}': wrong password.",
+      "login_status": "Sign-in refused: the account status is {status}.",
+      "login_wrong_portal": "Sign-in refused: this account signs in through the {portal}.",
+      "login_refused": "Sign-in refused: {reason}",
+      "social_login": "{name} signed in with {provider}.",
+      "social_signup": "{name} signed up with {provider}.",
+      "social_login_status": "{provider} sign-in refused: the account status is {status}.",
+      "social_login_wrong_portal": "{provider} sign-in refused: this account signs in through the {portal}.",
+      "social_login_refused": "{provider} sign-in refused: {reason}",
+      "token_refresh": "{name} renewed their session.",
+      "token_reuse": "A used session token was presented again, so every session on the account was ended.",
+      "logout_session": "Signed out of a session.",
+      "logout_device": "Signed out of this device.",
+      "logout_all": "Signed out everywhere; {count} session(s) ended.",
+      "password_changed": "{name} changed their password; {count} other session(s) ended.",
+      "password_reset": "{name} reset their password; {count} session(s) ended.",
+      "reset_requested": "{name} asked for a password reset code by {via}.",
+      "reset_links_purged": "Removed {count} expired password reset link(s).",
+      "device_signed_out": "Signed out of {device}.",
+      "device_removed": "Removed the device {device}.",
+      "devices_cleared": "Signed out everywhere: {sessions} session(s) ended and {devices} device(s) removed."
+    },
+    "users": {
+      "created": "Created the account {user}.",
+      "created_social": "Created the account {user} through {provider}.",
+      "updated": "Updated {user} ({fields}).",
+      "deleted": "Deleted the account {user}.",
+      "restored": "Restored the account {user}.",
+      "password_set": "A password was set for {name}.",
+      "verified": "{name}'s {contact} was verified.",
+      "login_recorded": "Recorded a sign-in for {name}.",
+      "roles_granted": "Assigned roles to {user}; roles now: {roles}.",
+      "roles_revoked": "Revoked roles from {user}; roles now: {roles}.",
+      "roles_replaced": "Set the roles of {user}: {roles}.",
+      "identity_linked": "Linked a {provider} account to {user}.",
+      "identity_matched": "Matched a {provider} sign-in to the existing account {user} by its email address.",
+      "identity_unlinked": "Unlinked the {provider} account from {user}.",
+      "details_created": "Added details for {name}.",
+      "details_updated": "Updated the details of user {user_id}.",
+      "details_deleted": "Deleted the details of user {user_id}."
+    },
+    "roles": {
+      "created": "Created the role {role}.",
+      "updated": "Updated the role {role} ({fields}).",
+      "deleted": "Deleted the role {role}.",
+      "restored": "Restored the role {role}.",
+      "seeded": "Added {count} system role(s)."
+    },
+    "permissions": {
+      "created": "Created the permission {code}.",
+      "updated": "Updated the permission {code}.",
+      "deleted": "Deleted the permission {code}.",
+      "granted": "Granted {count} permission(s) to {role}.",
+      "revoked": "Revoked {count} permission(s) from {role}.",
+      "replaced": "Set the permissions of {role} ({count} in all).",
+      "seeded": "Added {count} system permission(s).",
+      "defaults_seeded": "Granted default permissions to {count} role(s): {roles}.",
+      "narrowed": "Narrowed {count} grant(s) to the scopes their permissions allow."
+    },
+    "translations": {
+      "created": "Added the '{language}' translation of {key}.",
+      "updated": "Updated the '{language}' translation of {key}.",
+      "deleted": "Removed the '{language}' translation of {key}.",
+      "imported": "Imported {count} '{language}' translation(s)."
+    }
+  },
+  "labels": {
+    "none": "none",
+    "permission_name": "{action} {resource}",
+    "permission_action": {
+      "view": "View",
+      "create": "Create",
+      "update": "Update",
+      "delete": "Delete",
+      "assign": "Assign",
+      "import": "Import",
+      "export": "Export"
+    },
+    "permission_resource": {
+      "user": "users",
+      "role": "roles",
+      "permission": "permissions",
+      "translation": "translations",
+      "activity_log": "activity logs"
+    },
+    "permission_group": {
+      "user": "Users",
+      "role": "Roles",
+      "permission": "Permissions",
+      "translation": "Translations",
+      "activity_log": "Activity logs"
+    },
+    "permission": {
+      "user": {
+        "view": {
+          "description": "See user accounts and their details."
+        },
+        "create": {
+          "description": "Create user accounts."
+        },
+        "update": {
+          "description": "Edit user accounts, their status and their details."
+        },
+        "delete": {
+          "description": "Delete and restore user accounts."
+        }
+      },
+      "role": {
+        "view": {
+          "description": "See roles and what they grant."
+        },
+        "create": {
+          "description": "Create roles."
+        },
+        "update": {
+          "description": "Rename roles and change their level."
+        },
+        "delete": {
+          "description": "Delete and restore roles."
+        },
+        "assign": {
+          "description": "Give roles to accounts and take them away."
+        }
+      },
+      "permission": {
+        "view": {
+          "description": "See permissions, data scopes and endpoints."
+        },
+        "create": {
+          "description": "Define new permissions."
+        },
+        "update": {
+          "description": "Edit a permission's name and description."
+        },
+        "delete": {
+          "description": "Delete permissions that no role holds."
+        },
+        "assign": {
+          "description": "Grant permissions to roles and revoke them."
+        }
+      },
+      "translation": {
+        "view": {
+          "description": "See every translation, missing ones included."
+        },
+        "create": {
+          "description": "Add translations."
+        },
+        "update": {
+          "description": "Edit translations."
+        },
+        "delete": {
+          "description": "Remove translations."
+        },
+        "import": {
+          "description": "Import translation files and add missing keys."
+        }
+      },
+      "activity_log": {
+        "view": {
+          "description": "Read the activity log."
+        },
+        "export": {
+          "description": "Export the activity log."
+        }
+      }
+    },
+    "role": {
+      "super_admin": {
+        "name": "Super Admin",
+        "description": "Unrestricted access to every part of the platform."
+      },
+      "admin": {
+        "name": "Admin",
+        "description": "Manages users, roles and platform settings."
+      },
+      "support": {
+        "name": "Support",
+        "description": "Helps customers with their accounts and websites."
+      },
+      "content_editor": {
+        "name": "Content Editor",
+        "description": "Maintains the platform's wording and translations."
+      },
+      "customer": {
+        "name": "Customer",
+        "description": "Builds and runs their own website on the platform."
+      }
+    },
+    "data_scope": {
+      "own": "Own",
+      "assigned": "Assigned",
+      "all": "All"
+    },
+    "user_status": {
+      "pending": "Pending",
+      "active": "Active",
+      "suspended": "Suspended",
+      "deactivated": "Deactivated"
+    },
+    "activity_action": {
+      "create": "Create",
+      "update": "Update",
+      "delete": "Delete",
+      "restore": "Restore",
+      "status_change": "Status change",
+      "login": "Sign-in",
+      "login_failed": "Failed sign-in",
+      "logout": "Sign-out",
+      "token_refresh": "Session renewal",
+      "social_login": "Social sign-in",
+      "account_link": "Account linked",
+      "account_unlink": "Account unlinked",
+      "password_reset_request": "Password reset request",
+      "password_reset": "Password reset",
+      "password_change": "Password change",
+      "verify": "Verification",
+      "role_assign": "Role assigned",
+      "role_revoke": "Role revoked",
+      "permission_grant": "Permission granted",
+      "permission_revoke": "Permission revoked",
+      "import": "Import",
+      "export": "Export",
+      "view": "View"
+    },
+    "activity_module": {
+      "auth": "Authentication",
+      "users": "Users",
+      "roles": "Roles",
+      "permissions": "Permissions",
+      "translations": "Translations",
+      "system": "System"
+    },
+    "activity_status": {
+      "success": "Succeeded",
+      "failure": "Failed"
+    },
+    "auth_provider": {
+      "password": "Password",
+      "google": "Google",
+      "facebook": "Facebook"
+    },
+    "identifier_type": {
+      "email": "email address",
+      "phone": "phone number"
+    },
+    "sign_in_portal": {
+      "admin": "admin panel",
+      "app": "Webify app"
+    },
+    "device_name": "{device} ({browser})",
+    "device": {
+      "unknown": "Unknown device",
+      "iphone": "iPhone",
+      "ipad": "iPad",
+      "android_phone": "Android phone",
+      "android_tablet": "Android tablet",
+      "windows": "Windows computer",
+      "mac": "Mac",
+      "chromebook": "Chromebook",
+      "linux": "Linux computer"
+    },
+    "device_kind": {
+      "mobile": "Mobile",
+      "desktop": "Desktop"
+    },
+    "revocation_reason": {
+      "logout": "Signed out",
+      "logout_all": "Signed out everywhere",
+      "rotated": "Renewed",
+      "reuse_detected": "Token reuse detected",
+      "account_closed": "Account closed",
+      "password_changed": "Password changed",
+      "device_removed": "Device removed",
+      "single_session": "Signed in on another device"
+    }
+  }
+}
