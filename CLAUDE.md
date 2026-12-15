@@ -1,0 +1,207 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Webify API is the FastAPI backend of a SaaS platform for building personal
+websites. The first stage covers user management: accounts, sessions, roles,
+permissions, translations and the activity log. It is ported from the sibling
+project `../bwin_apis`, an LMS. When unsure how something should be built,
+follow bwin's pattern. Leave out its LMS concepts (courses, blogs, enrolments)
+and its example text.
+
+## Commands
+
+On Windows, run every tool as `.venv\Scripts\python -m <tool>`. Smart App
+Control sometimes blocks the `.exe` launchers in `.venv\Scripts`, but rarely
+`python -m`.
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements/dev.txt -c requirements/constraints.txt
+.venv\Scripts\python -m app --reload                  # http://127.0.0.1:8000/docs
+.venv\Scripts\python -m alembic upgrade head
+.venv\Scripts\python -m alembic revision --autogenerate -m "create sites table"
+.venv\Scripts\python -m alembic check                 # "No new upgrade operations detected"
+.venv\Scripts\python -m scripts.seed                  # --list, --only <name>, --skip users
+.venv\Scripts\python -m pytest                        # whole suite, about 1 minute
+.venv\Scripts\python -m pytest tests/test_roles.py::test_a_role_name_must_be_unique -x
+.venv\Scripts\python -m ruff check . --fix
+.venv\Scripts\python -m black .
+```
+
+Work is done when `ruff check .`, `black --check .`, `alembic check` and
+`pytest` all pass.
+
+- **Never start the server with plain `uvicorn app.main:app` (no `--reload`)
+  on Windows.** It uses the Proactor event loop, which psycopg's async mode
+  cannot run on, so every query fails with a 500. `python -m app` pins the
+  selector loop.
+- **A new entry point must start with `import sitecustomize  # noqa: F401  # isort: skip`.**
+  `sitecustomize.py` selects that loop, but Python loads it only when the
+  project root is on `PYTHONPATH`. `tests/conftest.py` and
+  `scripts/seed/__main__.py` import it themselves, and any new script or
+  entry point must too.
+- **Tests run against a real database, `webifydb_test`.** The suite creates
+  it on the first run, migrates it and seeds it. It refuses to run against
+  `webifydb`. Set `TEST_POSTGRES_DB` to give a parallel run its own database.
+- **`.env` holds the Postgres password and `SECRET_KEY`.** Never print it or
+  commit it. `.env.example` documents every setting.
+- **Dependencies.** SQLAlchemy is pinned to `<2.1` because Smart App Control
+  blocks 2.1's compiled modules, which have no pure-Python fallback. Install
+  with the constraints file, and after adding a package regenerate
+  `requirements/constraints.txt` with `pip freeze`, keeping its header. The
+  error "An Application Control policy has blocked this file", on a wheel
+  that has loaded before, is usually transient: retry. Only the user decides
+  whether to turn off Smart App Control.
+
+## Architecture
+
+```
+app/core/         settings, async engine, security, i18n (Message), translation catalog, exceptions
+app/shared/       BaseRepository, response envelope, access control, activity-log service
+app/modules/<m>/  models/ repositories/ schemas/ services/ routers/ permissions.py constants.py
+app/api/v1/router.py   mounts each module's router
+```
+
+### Layers
+
+- **Routers** parse input, call one service, and wrap the result with
+  `success_response`, `created_response`, `paginated_response` or
+  `deleted_response` from `app/shared/schemas/response.py`. The envelope is
+  `{success, message, data, error_code, errors}`. Routers run no queries.
+- **Services** hold the business rules, write the activity log and call
+  `await self.session.commit()`. They raise `AppException` subclasses
+  (`NotFoundException`, `ConflictException`, `ForbiddenException` and so on)
+  that carry a `Message`.
+- **Repositories** extend `BaseRepository` and only query and `flush()`.
+  They never commit.
+- **Models** subclass `Base`, which derives the plural table name.
+  `alembic/env.py` imports every `app/modules/*/models` package, so a new
+  module's tables are picked up by autogenerate without extra wiring.
+
+### Every user-facing string comes from the `translations` table
+
+- **Never hard-code text.** Pass `Message("module.key", **params)`; it is
+  rendered when the response is written, in the request's language (`?lang=`,
+  then `Accept-Language`, then `en`). The lookup is the table in that
+  language, then the table in `en`, then `app/locales/<lang>.json`, then the
+  key itself.
+- **Adding a message.** Put the key in both `app/locales/en.json` and
+  `bn.json`, with the same placeholders, and keep the key a string literal.
+  The files are nested JSON: the key `a.b.c` is stored as
+  `{"a": {"b": {"c": ...}}}`.
+  `tests/test_locales.py` reads the code with `ast` and fails when a literal
+  key is missing, when a language lacks a key, or when a placeholder never
+  gets a value. A key built at runtime escapes these checks.
+- **Changing existing text.** At startup and in `python -m scripts.seed`,
+  `sync_missing` inserts only the keys the table lacks; it never overwrites a
+  row. Editing the JSON therefore changes fresh databases only. An existing
+  database needs `PATCH /api/v1/translations/entries/{id}` or
+  `POST /api/v1/translations/import`.
+- **Records have label keys too.** The families are:
+  - `labels.role.<slug_with_underscores>.name|description`;
+  - `labels.permission.<code>.description`;
+  - `labels.permission_action.*`, `labels.permission_resource.*` and
+    `labels.permission_group.*`;
+  - the `labels.permission_name` template: `{action} {resource}` in en,
+    `{resource} {action}` in bn;
+  - `labels.<enum>.<value>` for each enum shown to users (user status, data
+    scope, activity action, module and status, device, and so on).
+
+  A new enum value, permission resource or permission action needs its
+  label keys, and the locale tests enforce this.
+- **Stored messages must stay translatable.** Activity entries keep
+  `description_key` and `description_params` next to an `en` rendering. A
+  parameter that names a record with its own label must therefore be the
+  label, not rendered text: `role_label(role)`, which is
+  `Message.label(key, fallback)`, rather than `role_name(role)`. Rendered
+  text is fine in exceptions, because they are rendered right away.
+
+### Access control (`app/shared/access`, `app/modules/*/permissions.py`)
+
+- **Every route declares its access.** It uses one of:
+  - a dependency from its module's `permissions.py` (`can_view()` and so on,
+    wrapping `require_permission`, `require_scoped` or
+    `require_self_service` from `app/modules/auth/dependencies.py`);
+  - `public()`;
+  - `own_account()`.
+
+  A route without one is logged at startup and fails
+  `tests/test_permissions.py`.
+- **Permission codes are `resource.action`.** At startup every code a route
+  uses is written to `permissions` and granted to super-admin only. Granting
+  it to another existing role is the administrator's decision, or the job of
+  a new data migration. The seed fills grants only for roles that hold none
+  yet.
+- **Grants carry a data scope:** `own`, `assigned` or `all`.
+  `app/shared/access/registry.py` maps each scoped model to its resource and
+  rule, and a session hook applies the filter automatically. A resource that
+  is not in the registry can be granted only at `all`.
+- **Rank policy (`app/modules/roles/policy.py`).** Each role has a level:
+  super-admin 100, admin 90, support 60, content-editor 50, customer 10.
+  Services call `ensure_can_manage`, `ensure_outranks`,
+  `ensure_can_hand_out`, `ensure_can_grant` or `ensure_level_below` with the
+  signed-in `actor`. Code that passes no actor (the seed, scripts,
+  registration) is unrestricted.
+
+### Activity log
+
+Before committing, services call
+`self.activity.record(ActivityAction.X, entity=..., description=Message(...), old_values=..., new_values=...)`.
+They build the values with `snapshot()` and `diff()` from
+`app/shared/services/activity_log_service.py`, which masks sensitive fields.
+The log is append-only.
+
+### Migrations
+
+- **Revisions.** There are five schema revisions and one data revision. The
+  data revision seeds the system roles, the 21 system permissions and the
+  default grants. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
+- **One concern per revision.** After autogenerating, read the result and
+  split it if it mixes concerns. Then run `alembic check`.
+- **Data migrations copy their constants.** They never import from `app`, so
+  they apply the same data after the code changes. To change system roles,
+  permissions or default grants for existing databases, add a new data
+  migration. Never edit an applied one.
+
+### psycopg and SQLAlchemy quirks
+
+- **Insert counts.** Async `rowcount` is -1 for INSERT, including
+  `ON CONFLICT DO NOTHING`. Count written rows with
+  `BaseRepository._count_written(statement, Model.id)`, which uses RETURNING.
+- **Test pooling.** The engine uses `NullPool` when `ENVIRONMENT=testing`.
+
+## Tests
+
+- **One client and one event loop per session.** `tests/conftest.py`
+  provides `client`, `sign_in`, `bearer`, `auth_headers`, `session`, the
+  demo-account constants (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`, `EDITOR`,
+  `CUSTOMER`, `SUSPENDED`), `PASSWORD` and `unique_email()`.
+- **Clean up what a test creates.** The database persists between runs, so
+  name test data for cleanup and remove it in fixtures:
+  - roles start with `qa-role-` or `qa-grants-`;
+  - translation keys go in the `qa.` namespace;
+  - accounts use `unique_email()`.
+
+  Don't change the seeded demo accounts. Password reset is throttled per
+  account, so reset tests use a fresh account.
+
+## Claude Code setup
+
+- **Shared settings.** `.claude/settings.json` allows the commands above,
+  denies reading `.env`, and runs `.claude/hooks/format_python.py` after
+  every Edit or Write. The hook applies `ruff --fix` and `black` to the
+  edited `.py` file and reports lint it could not fix.
+- **Skill.** `.claude/skills/new-module` is the checklist for adding a
+  feature module.
+- **Personal files.** Put personal notes in `CLAUDE.local.md` and personal
+  overrides in `.claude/settings.local.json`. Both are gitignored.
+
+## Scope and history
+
+- **Multi-tenancy is deferred.** The design document's plan (`tenant_id`,
+  platform users separate from tenant users) is not built yet; every table is
+  platform-level.
+- **Commits.** Make one module or task per commit, as a conventional commit
+  scoped to the module, for example `feat(roles): ...`, `fix(i18n): ...`,
+  `test: ...` or `docs: ...`. Commit only when asked. The repository has no
+  remote yet.

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(.venv/Scripts/python -m pytest *)",
+      "Bash(.venv/Scripts/python -m ruff *)",
+      "Bash(.venv/Scripts/python -m black *)",
+      "Bash(.venv/Scripts/python -m alembic upgrade *)",
+      "Bash(.venv/Scripts/python -m alembic check)",
+      "Bash(.venv/Scripts/python -m alembic current *)",
+      "Bash(.venv/Scripts/python -m alembic heads *)",
+      "Bash(.venv/Scripts/python -m alembic history *)",
+      "Bash(.venv/Scripts/python -m alembic revision *)",
+      "Bash(.venv/Scripts/python -m scripts.seed *)",
+      "Bash(.venv/Scripts/python -m app *)",
+      "PowerShell(.venv\\Scripts\\python -m pytest *)",
+      "PowerShell(.venv\\Scripts\\python -m ruff *)",
+      "PowerShell(.venv\\Scripts\\python -m black *)",
+      "PowerShell(.venv\\Scripts\\python -m alembic upgrade *)",
+      "PowerShell(.venv\\Scripts\\python -m alembic check)",
+      "PowerShell(.venv\\Scripts\\python -m alembic current *)",
+      "PowerShell(.venv\\Scripts\\python -m alembic heads *)",
+      "PowerShell(.venv\\Scripts\\python -m alembic history *)",
+      "PowerShell(.venv\\Scripts\\python -m alembic revision *)",
+      "PowerShell(.venv\\Scripts\\python -m scripts.seed *)",
+      "PowerShell(.venv\\Scripts\\python -m app *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)"
+    ],
+    "deny": [
+      "Read(**/.env)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "p=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$p\" ] || p=\"$CLAUDE_PROJECT_DIR/.venv/bin/python\"; \"$p\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/format_python.py\" 2>/dev/null || true",
+            "timeout": 60,
+            "statusMessage": "Formatting with ruff and black"
+          }
+        ]
+      }
+    ]
+  }
+}

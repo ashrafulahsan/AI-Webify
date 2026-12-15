@@ -1,0 +1,97 @@
+---
+name: new-module
+description: Checklist for adding a feature module (new tables, endpoints, permissions) to the Webify API, e.g. sites, pages, media. Use when creating a new app/modules/<name> package or a new resource with its own permission codes.
+---
+
+# Adding a module to webify_apis
+
+Copy the shape of an existing module. `app/modules/roles` is the smallest
+complete one. The steps below cover the wiring that copying the folder does
+not bring along. CLAUDE.md explains each rule.
+
+## 1. Package
+
+Create `app/modules/<name>/`:
+
+- **`models/`**: `Base` subclasses, re-exported from `models/__init__.py`.
+  `alembic/env.py` finds them by package, so no other registration is needed.
+- **`repositories/`**: extend `BaseRepository`; flush only.
+- **`schemas/`**: Pydantic models.
+- **`services/`**: commit, record activity, and raise `AppException`s that
+  carry `Message`s.
+- **`routers/`**: export `router` from `routers/__init__.py`.
+- **`permissions.py`**: a `StrEnum` of codes plus `can_<action>()`
+  dependencies; see `app/modules/roles/permissions.py`.
+- **`constants.py`**: when needed.
+
+Mount the router in `app/api/v1/router.py`.
+
+## 2. Permissions (`app/modules/permissions/constants.py`)
+
+- **Resource and actions.** Add the resource to `PermissionResource`. Add
+  any new verb to `PermissionAction`. Add its actions to
+  `SYSTEM_PERMISSIONS`.
+- **Default grants.** Decide them in `DEFAULT_ROLE_PERMISSIONS`. These
+  apply only to fresh databases, and only to roles with no grants yet.
+- **Ownership.** If the resource has a notion of "own" records, register its
+  model in `app/shared/access/registry.py`; otherwise it can only be granted
+  at `all`.
+- **Every route declares access:** a `can_*()` dependency, `public()` or
+  `own_account()`.
+
+## 3. Translations (both `app/locales/en.json` and `bn.json`)
+
+The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
+
+- **Not-found noun.** Add `resources.<model>`, the noun that
+  `NotFoundException` uses for each new model.
+- **Labels.** Add `labels.permission_resource.<resource>` and
+  `labels.permission_group.<resource>`, plus
+  `labels.permission_action.<verb>` for each new verb.
+- **Descriptions.** Add `labels.permission.<resource>.<action>.description`
+  for each new code.
+- **Messages.** Add every `Message("<name>.…")` key the module uses,
+  including success messages and errors.
+- **Activity.** If the module writes activity, add
+  `labels.activity_module.<name>` and the `activity.<name>.*` description
+  keys.
+- **Enums.** Add `labels.<enum>.<value>` for any enum shown to users.
+
+`tests/test_locales.py` lists anything missing.
+
+## 4. Activity log
+
+- **Module enum.** Add the module to `ActivityModule` in
+  `app/modules/activity_logs/models/activity_log.py`.
+- **Service.** In the service, use
+  `self.activity = ActivityLogService(session, ActivityModule.<NAME>)`.
+- **Stored labels.** A parameter naming a record with its own label is
+  stored as a `Message.label(...)`, not as rendered text.
+
+## 5. Migrations
+
+- **Schema.** Run `.venv\Scripts\python -m alembic revision --autogenerate -m "create <name> tables"`,
+  read the file, and keep one concern per revision.
+- **Grants for existing databases.** If existing roles must receive the new
+  permissions, add a separate data migration. Copy its constants into the
+  migration rather than importing them from `app`. At startup the new codes
+  are created and granted only to super-admin.
+- **Check.** Run `upgrade head`, then `alembic check`.
+
+## 6. Tests (`tests/test_<name>.py`)
+
+- **Coverage.** Test the happy path, a 403 for a role without the
+  permission, validation errors, and responses in Bengali (`?lang=bn`).
+- **Test data.** Prefix it with `qa-` so it can be told apart and removed.
+  Clean it up in fixtures.
+
+## 7. Done when these pass
+
+```powershell
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m black --check .
+.venv\Scripts\python -m alembic check
+.venv\Scripts\python -m pytest
+```
+
+Update the README's database table and layout sections.
