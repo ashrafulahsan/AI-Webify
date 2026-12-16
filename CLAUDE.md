@@ -242,6 +242,12 @@ The log is append-only.
   `media.create`.
 - **Choosing existing files.** A service resolves ids through
   `MediaPicker.pick()` or `pick_one(..., accept=...)`.
+  - **The admin panel's popup** lists choices with `GET /media/picker`
+    (`MediaService.list_pickable`). It learns from `GET /media/picker/options`
+    (`picker_options()`) whether to offer an upload and the accepted
+    extensions, types and size limits. A record type that takes a file
+    adds nothing there. It accepts the chosen id, and may add a
+    `PUT /<record>/{id}/<field>` taking `{media_id}`, as categories do.
   - **Access.** The picker checks `media.view` and its scope itself. Don't
     guard a route that picks files with `media.view`: the guard would
     narrow every library query of the request, including files that others'

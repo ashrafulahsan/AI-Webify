@@ -63,6 +63,13 @@ def test_admin_routes_name_their_permission() -> None:
         "category.update",
         "media.create",
     }
+    # Choosing checks `media.view` in the service, at the caller's scope.
+    assert by_key["PUT", f"{API}/categories/{{category_id}}/image"].codes == {
+        "category.view",
+        "category.update",
+    }
+    assert by_key["GET", f"{API}/media/picker"].codes == {"media.view"}
+    assert by_key["GET", f"{API}/media/picker/options"].codes == {"media.view"}
     assert by_key["DELETE", f"{API}/media/{{media_id}}"].codes == {
         "media.view",
         "media.delete",

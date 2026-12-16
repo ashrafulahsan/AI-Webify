@@ -318,6 +318,116 @@ def test_a_trashed_file_is_restored_or_deleted_for_good(
     assert client.get(media["url"]).status_code == 404
 
 
+# -- The picker popup --------------------------------------------------------
+
+
+def picked_ids(client: TestClient, headers: dict, **params) -> list[str]:
+    response = client.get(
+        f"{API}/media/picker",
+        params={"search": "qa-", "page_size": 100, **params},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    return [item["id"] for item in response.json()["data"]["items"]]
+
+
+def test_the_picker_offers_the_kinds_a_field_takes(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    headers = auth_headers(ADMIN)
+    photo = upload(client, headers, "photo.png")
+    notes = upload(client, headers, "notes.pdf", PDF)
+    clip = upload(client, headers, "clip.mp4", MP4)
+    old = upload(client, headers, "old.png")
+    client.delete(f"{API}/media/{old['id']}", headers=headers)
+
+    images = picked_ids(client, headers, accept="image")
+    assert photo["id"] in images
+    assert {notes["id"], clip["id"], old["id"]}.isdisjoint(images)
+
+    # Several kinds at once, newest first; the trash is never offered.
+    several = picked_ids(client, headers, accept=["video", "image"])
+    assert [i for i in several if i in (photo["id"], clip["id"])] == [
+        clip["id"],
+        photo["id"],
+    ]
+    everything = picked_ids(client, headers)
+    assert {photo["id"], notes["id"], clip["id"]} <= set(everything)
+    assert old["id"] not in everything
+
+
+def test_the_picker_shows_what_a_grid_needs(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    headers = auth_headers(ADMIN)
+    photo = upload(client, headers, "photo.png", title="QA Photo", alt_text="A dog")
+
+    response = client.get(
+        f"{API}/media/picker",
+        params={"accept": "image", "search": photo["file_name"][:11], "lang": "bn"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    (item,) = response.json()["data"]["items"]
+    assert item["url"] == photo["url"]
+    assert (item["title"], item["alt_text"]) == ("QA Photo", "A dog")
+    assert (item["width"], item["height"]) == (640, 480)
+    assert item["media_type_label"] == "ছবি"
+    assert "storage_key" not in item
+    assert "created_by" not in item
+
+
+def test_the_picker_refuses_an_unknown_kind(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    response = client.get(
+        f"{API}/media/picker",
+        params={"accept": "spreadsheet", "lang": "bn"},
+        headers=auth_headers(ADMIN),
+    )
+
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == "query.accept.0"
+
+
+def test_the_picker_options_follow_the_callers_permissions(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    response = client.get(
+        f"{API}/media/picker/options",
+        params={"accept": "image"},
+        headers=auth_headers(EDITOR),
+    )
+
+    assert response.status_code == 200, response.text
+    options = response.json()["data"]
+    assert options["can_upload"] is True
+    assert options["reach"] == "all"
+    (rules,) = options["kinds"]
+    assert rules["media_type"] == "image"
+    assert ".png" in rules["extensions"]
+    assert rules["max_size_mb"] == settings.max_image_size_mb
+    assert options["input_accept"].startswith(".gif,")
+    assert options["max_batch_upload"] == 20
+
+
+def test_the_picker_options_read_in_the_request_language(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    response = client.get(
+        f"{API}/media/picker/options",
+        params={"lang": "bn"},
+        headers=auth_headers(ADMIN),
+    )
+
+    assert response.status_code == 200
+    options = response.json()["data"]
+    assert [kind["label"] for kind in options["kinds"]] == ["ছবি", "ডকুমেন্ট", "ভিডিও"]
+    assert options["reach_label"] == "সব"
+    assert response.json()["message"] == "মিডিয়া বাছাইয়ের বিকল্পগুলো আনা হয়েছে।"
+
+
 # -- Who may do what ----------------------------------------------------------
 
 
@@ -345,6 +455,9 @@ def test_the_library_is_closed_to_roles_without_media_access(
 
     assert client.get(f"{API}/media", headers=headers).status_code == 403
     assert client.get(f"{API}/media/{media['id']}", headers=headers).status_code == 403
+    assert client.get(f"{API}/media/picker", headers=headers).status_code == 403
+    options = client.get(f"{API}/media/picker/options", headers=headers)
+    assert options.status_code == 403
     refused = client.post(
         f"{API}/media",
         params={"lang": "bn"},

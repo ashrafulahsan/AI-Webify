@@ -251,6 +251,15 @@ class CategoryNode(_LocalizedCategory):
     children: list["CategoryNode"] = Field(default_factory=list)
 
 
+class CategoryImageChoice(BaseModel):
+    """An image already in the media library, to be a category's picture."""
+
+    media_id: uuid.UUID = Field(
+        description="A live library image within the reach of your "
+        "`media.view` grant: from `GET /media/picker?accept=image`."
+    )
+
+
 class CategoryMove(BaseModel):
     """Re-parent a category on its own, without touching anything else."""
 

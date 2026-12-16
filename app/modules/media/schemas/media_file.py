@@ -136,6 +136,21 @@ class MediaPublicRead(_LocalizedMedia):
     height: int | None
 
 
+class MediaPickerItem(_LocalizedMedia):
+    """A file as the media picker's grid shows it, for choosing."""
+
+    alt_text: str | None
+    media_type_label: str = Field(
+        default="", description="The kind of file, in the request language."
+    )
+    mime_type: str
+    extension: str
+    size_bytes: int
+    width: int | None = Field(description="Images only, when the file says.")
+    height: int | None
+    created_at: datetime = Field(description="When it was uploaded.")
+
+
 class MediaUseRead(BaseModel):
     """One live record using a file."""
 

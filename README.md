@@ -201,11 +201,23 @@ route uses any more is deleted with its grants. Permissions created through
     refused while a live category or gallery uses it. See
     `GET /media/{id}/usage`. `DELETE /media/{id}/permanent` removes a
     trashed file for good.
-- **Choosing a file.** A category's image is chosen from the library
-  (`image_media_id`), or uploaded straight into it with
-  `POST /api/v1/categories/{id}/image`, which needs `media.create` too.
-  Choosing takes `media.view`; held at `own`, it reaches only the caller's
-  own uploads.
+- **The picker popup.** Where a record takes a library file, the admin
+  panel opens a popup to choose an existing file or upload a new one. It
+  shows the popup when `/auth/me` lists `media.view`.
+  - `GET /media/picker?accept=image` lists the files the user may choose.
+    Repeat `accept` for several kinds.
+  - `GET /media/picker/options?accept=image` tells the popup whether to
+    offer an upload (`can_upload`) and what a file must be: extensions,
+    types, size limit, and a ready `input_accept` value.
+  - A new file goes up through `POST /media`; its `id` is then used like a
+    chosen one.
+- **Choosing a category's image.**
+  - On an existing category: `PUT /api/v1/categories/{id}/image` with
+    `{"media_id": ...}` chooses a library image, and `POST` the same path
+    with a file uploads one into the library.
+  - In the create and edit forms, send `image_media_id`.
+  - Choosing takes `media.view`; held at `own`, it reaches only the
+    caller's own uploads. Uploading takes `media.create` too.
 - **Galleries** (`/api/v1/galleries`) are built from library files of any
   kind, in order. `PUT /galleries/{id}/items` sets the whole list and
   `POST` adds to it. The cover is a chosen image, or else the gallery's

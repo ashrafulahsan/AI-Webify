@@ -25,6 +25,7 @@ from app.modules.categories.permissions import (
 from app.modules.categories.schemas.category import (
     CategoryCreate,
     CategoryCustomFieldsReplace,
+    CategoryImageChoice,
     CategoryMove,
     CategoryNode,
     CategoryRead,
@@ -312,7 +313,7 @@ async def replace_custom_fields(
         "Adds the uploaded image to the media library and makes it the "
         "category's picture, in one step; needs `media.create` as well. The "
         "picture it replaces stays in the library. To use an image already "
-        "there, send its id as `image_media_id` to `PATCH` instead."
+        "there, `PUT` its id here instead."
     ),
     dependencies=[can_update(), can_upload_media()],
 )
@@ -325,6 +326,35 @@ async def set_category_image(
 ) -> APIResponse[CategoryRead]:
     category = await CategoryService(db).set_image(
         category_id, file, storage, actor=actor
+    )
+
+    return success_response(
+        data=CategoryRead.model_validate(category),
+        message=Message("categories.image_updated"),
+    )
+
+
+@router.put(
+    "/{category_id}/image",
+    response_model=APIResponse[CategoryRead],
+    summary="Choose a category's image from the media library",
+    description=(
+        "Makes an image already in the library the category's picture, as "
+        "the picker popup's choice - the popup lists them with "
+        "`GET /media/picker?accept=image`. Needs `media.view` as well, at a "
+        "scope that reaches the file: with `own`, only your own uploads. "
+        "The picture it replaces stays in the library."
+    ),
+    dependencies=[can_update()],
+)
+async def choose_category_image(
+    db: DbSession,
+    actor: CurrentUser,
+    category_id: CategoryId,
+    payload: CategoryImageChoice,
+) -> APIResponse[CategoryRead]:
+    category = await CategoryService(db).choose_image(
+        category_id, payload.media_id, actor=actor
     )
 
     return success_response(

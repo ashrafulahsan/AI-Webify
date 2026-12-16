@@ -663,7 +663,8 @@
     "deleted": "Moved to the trash.",
     "restored": "Restored from the trash.",
     "purged": "Deleted for good.",
-    "usage_fetched": "Where the file is used, fetched."
+    "usage_fetched": "Where the file is used, fetched.",
+    "picker_options_fetched": "Media picker options fetched."
   },
   "custom_fields": {
     "key_unusable": "'{value}' has nothing in it that can be used as a field key. Use letters or numbers.",

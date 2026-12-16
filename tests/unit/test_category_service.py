@@ -308,6 +308,52 @@ async def test_a_new_image_on_an_existing_category_is_picked(service) -> None:
     assert service.repository.update.await_args.kwargs["image_media_id"] == image_id
 
 
+async def test_a_library_image_is_chosen_through_the_picker(service) -> None:
+    category = make_category(image_media_id=uuid.uuid4())
+    image = MediaFile(id=uuid.uuid4())
+    service.repository.get_or_raise.return_value = category
+    service.repository.update.side_effect = lambda row, **values: row
+    service.picker.pick_one.return_value = image
+    actor = MagicMock(id=uuid.uuid4())
+
+    await service.choose_image(category.id, image.id, actor=actor)
+
+    service.picker.pick_one.assert_awaited_once_with(
+        image.id, actor=actor, accept=IMAGE_TYPES
+    )
+    assert service.repository.update.await_args.kwargs == {
+        "image_media_id": image.id,
+        "updated_by": actor.id,
+    }
+    assert service.activity.record.await_args.kwargs["new_values"] == {
+        "image_media_id": str(image.id)
+    }
+    service.session.commit.assert_awaited_once()
+
+
+async def test_choosing_the_image_a_category_has_writes_nothing(service) -> None:
+    image_id = uuid.uuid4()
+    category = make_category(image_media_id=image_id)
+    service.repository.get_or_raise.return_value = category
+
+    assert await service.choose_image(category.id, image_id) is category
+
+    service.picker.pick_one.assert_not_awaited()
+    service.session.commit.assert_not_awaited()
+
+
+async def test_a_refused_choice_leaves_the_category_alone(service) -> None:
+    service.repository.get_or_raise.return_value = make_category()
+    service.picker.pick_one.side_effect = BadRequestException(
+        Message("media.wrong_type", file="notes", type="Document", expected=["Image"])
+    )
+
+    with raises_message(BadRequestException, "media.wrong_type"):
+        await service.choose_image(uuid.uuid4(), uuid.uuid4())
+
+    service.repository.update.assert_not_awaited()
+
+
 async def test_clearing_a_missing_image_writes_nothing(service) -> None:
     category = make_category(image_media_id=None)
     service.repository.get_or_raise.return_value = category

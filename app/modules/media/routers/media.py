@@ -30,9 +30,12 @@ from app.modules.media.permissions import (
 from app.modules.media.schemas.media_file import (
     MediaFileRead,
     MediaFileUpdate,
+    MediaPickerItem,
     MediaUseRead,
 )
+from app.modules.media.schemas.picker import MediaPickerOptions
 from app.modules.media.services.media import MediaService
+from app.modules.media.services.picker import kinds_in_order, picker_options
 from app.shared.schemas.pagination import Page
 from app.shared.schemas.response import (
     APIResponse,
@@ -45,6 +48,14 @@ from app.shared.schemas.response import (
 router = APIRouter(prefix="/media", tags=["Media"], dependencies=[can_view()])
 
 MediaId = Annotated[uuid.UUID, Path(description="Media file identifier.")]
+AcceptFilter = Annotated[
+    list[MediaType] | None,
+    Query(
+        description="The kinds of file the field takes - `image`, `document`, "
+        "`video` - repeated for several (`?accept=image&accept=video`). Every "
+        "kind when left out."
+    ),
+]
 
 ACCEPTED_FILES = (
     "Images (JPEG, PNG, WebP, GIF), documents (PDF, Word, Excel, PowerPoint, "
@@ -162,6 +173,63 @@ async def upload_media_batch(
     return created_response(
         data=[MediaFileRead.model_validate(item) for item in created],
         message=Message("media.batch_uploaded", count=len(created)),
+    )
+
+
+@router.get(
+    "/picker",
+    response_model=APIResponse[Page[MediaPickerItem]],
+    summary="List the files the media picker can offer",
+    description=(
+        "The admin panel's picker popup: the live files of the kinds the "
+        "field takes, newest first, that the caller may choose - with "
+        "`media.view` at `own`, only their own uploads. Send the chosen "
+        "file's `id` to the record (`image_media_id`, a gallery's "
+        "`media_ids`). To add a new file from the popup, upload it with "
+        "`POST /media` and use the `id` that returns. Search looks at the "
+        "default-language title and the uploaded file name."
+    ),
+)
+async def list_pickable_media(
+    db: DbSession,
+    pagination: PaginationDep,
+    search: SearchDep,
+    sort: SortDep,
+    accept: AcceptFilter = None,
+) -> APIResponse[Page[MediaPickerItem]]:
+    items, total = await MediaService(db).list_pickable(
+        pagination,
+        accept=kinds_in_order(accept),
+        search=search.search,
+        sort_by=sort.sort_by,
+        sort_order=sort.sort_order,
+    )
+    return paginated_response(
+        [MediaPickerItem.model_validate(item) for item in items],
+        total,
+        pagination,
+        message=Message("media.fetched"),
+    )
+
+
+@router.get(
+    "/picker/options",
+    response_model=APIResponse[MediaPickerOptions],
+    summary="Get what the media picker may offer you",
+    description=(
+        "Whether the popup offers uploading (`can_upload`: the caller holds "
+        "`media.create`), whose files it lists, and, for each kind the field "
+        "takes, the accepted extensions, types and size limit - so the "
+        "browser can refuse a wrong file before sending it. `input_accept` "
+        "is ready for a file input's `accept` attribute."
+    ),
+)
+async def get_picker_options(
+    actor: CurrentUser, accept: AcceptFilter = None
+) -> APIResponse[MediaPickerOptions]:
+    return success_response(
+        data=picker_options(actor, accept),
+        message=Message("media.picker_options_fetched"),
     )
 
 

@@ -952,6 +952,70 @@ def test_a_category_image_must_be_a_library_picture(
     assert "Image" in wrong_kind.json()["message"]
 
 
+def test_a_library_image_is_chosen_for_a_category(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    headers = auth_headers(ADMIN)
+    category_type = make_type(client, headers)
+    category = make_category(client, headers, category_type["id"])
+    photo = upload_to_library(client, headers)
+    url = f"{API}/categories/{category['id']}/image"
+
+    # The editor chooses an image someone else uploaded: they view it all.
+    chosen = client.put(
+        url, json={"media_id": photo["id"]}, headers=auth_headers(EDITOR)
+    )
+    assert chosen.status_code == 200, chosen.text
+    assert chosen.json()["data"]["image"] == photo["url"]
+    assert chosen.json()["data"]["image_media_id"] == photo["id"]
+
+    again = client.put(url, json={"media_id": photo["id"]}, headers=headers)
+    assert again.status_code == 200
+    usage = client.get(f"{API}/media/{photo['id']}/usage", headers=headers)
+    assert [use["kind"] for use in usage.json()["data"]] == ["category_image"]
+
+
+def test_only_a_library_picture_can_be_chosen(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    headers = auth_headers(ADMIN)
+    category_type = make_type(client, headers)
+    category = make_category(client, headers, category_type["id"])
+    document = upload_to_library(client, headers, "notes.pdf", b"%PDF-1.7\n")
+    url = f"{API}/categories/{category['id']}/image"
+
+    wrong_kind = client.put(
+        url, params={"lang": "bn"}, json={"media_id": document["id"]}, headers=headers
+    )
+    assert wrong_kind.status_code == 400
+    assert "ছবি" in wrong_kind.json()["message"]
+
+    unknown = client.put(url, json={"media_id": str(uuid.uuid4())}, headers=headers)
+    assert unknown.status_code == 400
+
+    blank = client.put(url, params={"lang": "bn"}, json={}, headers=headers)
+    assert blank.status_code == 422
+    assert blank.json()["errors"][0]["field"] == "body.media_id"
+
+
+@pytest.mark.parametrize("account", [SUPPORT, CUSTOMER])
+def test_choosing_a_category_image_takes_category_update(
+    client: TestClient, auth_headers: Headers, account: str
+) -> None:
+    headers = auth_headers(ADMIN)
+    category_type = make_type(client, headers)
+    category = make_category(client, headers, category_type["id"])
+    photo = upload_to_library(client, headers)
+
+    response = client.put(
+        f"{API}/categories/{category['id']}/image",
+        json={"media_id": photo["id"]},
+        headers=auth_headers(account),
+    )
+
+    assert response.status_code == 403
+
+
 # -- Public reads ---------------------------------------------------------
 
 

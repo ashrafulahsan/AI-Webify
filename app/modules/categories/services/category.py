@@ -620,6 +620,40 @@ class CategoryService:
         media.publish()
         return updated
 
+    async def choose_image(
+        self,
+        category_id: uuid.UUID,
+        media_id: uuid.UUID,
+        *,
+        actor: "User | None" = None,
+    ) -> Category:
+        """Make an image already in the library the category's picture.
+
+        The picture it replaces stays in the library. Choosing the one it
+        already has changes nothing.
+        """
+        category = await self.repository.get_or_raise(category_id)
+        if category.image_media_id == media_id:
+            return category
+
+        image = await self.picker.pick_one(media_id, actor=actor, accept=IMAGE_TYPES)
+        previous = category.image_media_id
+        updated = await self.repository.update(
+            category, image_media_id=image.id, updated_by=_actor_id(actor)
+        )
+
+        await self.activity.record(
+            ActivityAction.UPDATE,
+            entity=updated,
+            description=Message(
+                "activity.categories.image_set", category=category_label(updated)
+            ),
+            old_values={"image_media_id": _str(previous)},
+            new_values={"image_media_id": _str(image.id)},
+        )
+        await self.session.commit()
+        return updated
+
     async def clear_image(
         self,
         category_id: uuid.UUID,

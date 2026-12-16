@@ -132,6 +132,29 @@ class MediaService:
             include_deleted=trashed,
         )
 
+    async def list_pickable(
+        self,
+        pagination: SupportsPagination,
+        *,
+        accept: Collection[MediaType] = EVERY_MEDIA_TYPE,
+        search: str | None = None,
+        sort_by: str | None = None,
+        sort_order: SortOrder = SortOrder.DESC,
+    ) -> tuple[list[MediaFile], int]:
+        """The live files of the kinds `accept` names, for the media picker.
+
+        The route's `media.view` guard narrows the query to the caller's
+        reach, the same reach `MediaPicker` checks a chosen id against.
+        """
+        return await self.repository.paginate(
+            pagination,
+            filters=[Filter.in_("media_type", [kind.value for kind in accept])],
+            search=search,
+            search_fields=MEDIA_SEARCH_FIELDS,
+            sort_by=sort_by,
+            sort_order=sort_order,
+        )
+
     async def usage(self, media_id: uuid.UUID) -> list[MediaUse]:
         media = await self.repository.get_or_raise(media_id, include_deleted=True)
         return await find_uses(self.session, media)
