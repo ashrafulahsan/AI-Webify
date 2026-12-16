@@ -23,7 +23,12 @@ def test_every_route_declares_its_access() -> None:
     assert problems == [], "\n".join(problems)
 
 
-def test_only_sign_in_health_translations_and_own_data_are_exempt() -> None:
+def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> None:
+    """Exempt routes: sign-in, health, wording, the website's reads, own data.
+
+    `/public/...` is what the website reads without signing in; a route
+    there must only ever return what any visitor may see.
+    """
     exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
 
     for record in collect(api_router, API):
@@ -34,6 +39,7 @@ def test_only_sign_in_health_translations_and_own_data_are_exempt() -> None:
                     f"{API}/health",
                     f"{API}/translations",
                     f"{API}/my-activity-logs",
+                    f"{API}/public/",
                 )
             ), f"{record.label} is exempt from permissions; should it be?"
 
@@ -47,6 +53,22 @@ def test_admin_routes_name_their_permission() -> None:
         "translation.update"
     }
     assert by_key["GET", f"{API}/activity-logs"].codes == {"activity_log.view"}
+    assert by_key["DELETE", f"{API}/categories/{{category_id}}"].codes == {
+        "category.view",
+        "category.delete",
+    }
+    assert by_key["POST", f"{API}/categories/images"].codes == {
+        "category.view",
+        "category.update",
+    }
+
+
+def test_the_website_routes_are_reads() -> None:
+    """Nothing under `/public` may change data: it needs no sign-in."""
+    for record in collect(api_router, API):
+        if record.path.startswith(f"{API}/public/"):
+            assert record.method == "GET", f"{record.label} writes without sign-in"
+            assert record.policies == {RoutePolicy.PUBLIC}, record.label
 
 
 # -- Catalogue ----------------------------------------------------------

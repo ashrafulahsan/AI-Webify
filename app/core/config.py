@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.constants import (
     API_V1_PREFIX,
+    BYTES_PER_MB,
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
     Environment,
@@ -101,6 +102,13 @@ class Settings(BaseSettings):
     #: Whether such an account may be signed in on one device at a time.
     customer_single_session: bool = False
 
+    # -- Uploads --------------------------------------------------------
+    #: Where uploaded files are written. They are served back under
+    #: `/media` (see `app/main.py`), so the directory must hold nothing else.
+    upload_dir: Path = BASE_DIR / "app" / "storage" / "uploads"
+    #: The largest file an upload may be, in megabytes.
+    max_upload_size_mb: int = 10
+
     # -- Logging --------------------------------------------------------
     log_level: str = "INFO"
 
@@ -115,6 +123,10 @@ class Settings(BaseSettings):
     @property
     def is_testing(self) -> bool:
         return self.environment is Environment.TESTING
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        return self.max_upload_size_mb * BYTES_PER_MB
 
     @property
     def database_url(self) -> str:

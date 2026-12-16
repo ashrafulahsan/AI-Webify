@@ -40,7 +40,10 @@
     "role": "Role",
     "permission": "Permission",
     "translation": "Translation",
-    "activity_log": "Activity log entry"
+    "activity_log": "Activity log entry",
+    "category": "Category",
+    "category_type": "Category type",
+    "category_custom_field": "Custom field"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -94,7 +97,9 @@
     "translation_key_invalid": "Translation keys are lowercase words joined by dots, for example 'users.created'.",
     "translations_empty": "There is nothing to import.",
     "permission_code_invalid": "Permission codes are lowercase 'resource.action', for example 'user.view'.",
-    "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}."
+    "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}.",
+    "image_url_invalid": "An image must be a link starting with http://, https:// or /.",
+    "ids_repeated": "An id is listed more than once."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -307,6 +312,24 @@
       "updated": "Updated the '{language}' translation of {key}.",
       "deleted": "Removed the '{language}' translation of {key}.",
       "imported": "Imported {count} '{language}' translation(s)."
+    },
+    "category_types": {
+      "created": "Created the category type {type}.",
+      "updated": "Updated the category type {type} ({fields}).",
+      "deleted": "Deleted the category type {type}.",
+      "restored": "Restored the category type {type}."
+    },
+    "categories": {
+      "created": "Created the category {category} in {type}.",
+      "updated": "Updated the category {category} ({fields}).",
+      "reordered": "Reordered the categories around {category}.",
+      "moved": "Moved the category {category} under {parent}.",
+      "moved_to_top": "Moved the category {category} to the top level.",
+      "fields_updated": "Updated the custom fields of the category {category}.",
+      "image_set": "Changed the image of the category {category}.",
+      "image_removed": "Removed the image of the category {category}.",
+      "deleted": "Deleted the category {category}.",
+      "restored": "Restored the category {category}."
     }
   },
   "labels": {
@@ -326,14 +349,16 @@
       "role": "roles",
       "permission": "permissions",
       "translation": "translations",
-      "activity_log": "activity logs"
+      "activity_log": "activity logs",
+      "category": "categories"
     },
     "permission_group": {
       "user": "Users",
       "role": "Roles",
       "permission": "Permissions",
       "translation": "Translations",
-      "activity_log": "Activity logs"
+      "activity_log": "Activity logs",
+      "category": "Categories"
     },
     "permission": {
       "user": {
@@ -405,6 +430,20 @@
         "view": {
           "description": "Read the activity log."
         }
+      },
+      "category": {
+        "view": {
+          "description": "See category types and their categories."
+        },
+        "create": {
+          "description": "Create category types and categories."
+        },
+        "update": {
+          "description": "Edit, move and reorder categories, their images and custom fields."
+        },
+        "delete": {
+          "description": "Delete and restore category types and categories."
+        }
       }
     },
     "role": {
@@ -471,7 +510,8 @@
       "roles": "Roles",
       "permissions": "Permissions",
       "translations": "Translations",
-      "system": "System"
+      "system": "System",
+      "categories": "Categories"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -515,6 +555,89 @@
       "password_changed": "Password changed",
       "device_removed": "Device removed",
       "single_session": "Signed in on another device"
+    },
+    "category_status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "field_type": {
+      "text": "Text",
+      "textarea": "Long text",
+      "number": "Number",
+      "date": "Date",
+      "datetime": "Date and time",
+      "boolean": "Yes or no",
+      "email": "Email",
+      "url": "Link",
+      "radio": "Single choice (radio)",
+      "checkbox": "Multiple choice (checkbox)",
+      "select": "Single choice (list)",
+      "image": "Image"
     }
+  },
+  "media": {
+    "no_file_name": "The uploaded file has no name.",
+    "type_not_allowed": "'{extension}' is not an accepted image type. Allowed: {allowed}.",
+    "too_large": "The image is larger than the {limit} MB limit.",
+    "empty": "The uploaded file is empty.",
+    "not_an_image": "The file's contents are not a {extension} image.",
+    "key_not_permitted": "That storage location is not permitted."
+  },
+  "custom_fields": {
+    "key_unusable": "'{value}' has nothing in it that can be used as a field key. Use letters or numbers.",
+    "duplicate_key": "Two custom fields share the key '{key}'. Give one of them another name or key.",
+    "not_owned": "The custom field {id} is not one of this record's fields.",
+    "option_too_long": "An option of '{field}' is longer than {limit} characters.",
+    "options_required": "'{field}' is a {type} field and needs at least one option to choose from.",
+    "not_an_option": "'{value}' is not one of the options of '{field}'.",
+    "single_value": "'{field}' takes a single value, not a list.",
+    "value_too_long": "'{field}' is longer than {limit} characters.",
+    "required": "'{field}' is required.",
+    "expects_number": "'{field}' expects a number, and '{value}' is not one.",
+    "expects_date": "'{field}' expects a date as YYYY-MM-DD, and '{value}' is not one.",
+    "expects_datetime": "'{field}' expects a date and time in ISO 8601, and '{value}' is not one.",
+    "expects_boolean": "'{field}' expects true or false, and '{value}' is neither.",
+    "expects_email": "'{field}' expects an email address, and '{value}' is not one.",
+    "expects_url": "'{field}' expects a link starting with http://, https:// or /."
+  },
+  "category_types": {
+    "fetched": "Category types fetched.",
+    "fetched_one": "Category type fetched.",
+    "created": "Category type created.",
+    "updated": "Category type updated.",
+    "deleted": "Category type deleted.",
+    "restored": "Category type restored.",
+    "name_taken": "A category type named '{name}' already exists.",
+    "deleted_name_taken": "A deleted category type is still named '{name}'. Restore it, or rename it before reusing the name.",
+    "still_in_use": "'{type}' still holds {count} category(ies). Delete or move them first."
+  },
+  "categories": {
+    "fetched": "Categories fetched.",
+    "fetched_one": "Category fetched.",
+    "created": "Category created.",
+    "updated": "Category updated.",
+    "deleted": "Category deleted.",
+    "restored": "Category restored.",
+    "tree_fetched": "Category tree fetched.",
+    "children_fetched": "Subcategories fetched.",
+    "ancestors_fetched": "Parent categories fetched.",
+    "reordered": "Categories reordered.",
+    "moved": "Category moved.",
+    "fields_fetched": "Custom fields fetched.",
+    "fields_updated": "Custom fields saved.",
+    "image_uploaded": "Image uploaded.",
+    "image_updated": "Category image updated.",
+    "image_removed": "Category image removed.",
+    "unknown_type": "There is no category type {id}.",
+    "unknown_parent": "There is no parent category {id}.",
+    "parent_other_type": "A category's parent must belong to the same category type.",
+    "own_parent": "A category cannot be its own parent.",
+    "parent_is_descendant": "'{parent}' sits under '{category}', so it cannot also be its parent.",
+    "too_deep": "Categories may be nested {max} levels deep at most, and this would make {depth}.",
+    "type_move_children": "This category has subcategories, which would be left in the old type. Move them first.",
+    "reorder_mismatch": "List every category under the same parent exactly once, this one included.",
+    "has_children": "'{category}' still has {count} subcategory(ies). Delete or move them first.",
+    "restore_type_first": "The category type '{type}' is deleted. Restore it first.",
+    "restore_parent_first": "The parent category '{parent}' is deleted. Restore it first."
   }
 }

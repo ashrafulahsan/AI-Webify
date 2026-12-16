@@ -5,6 +5,7 @@ fastapi>=0.118.0
 uvicorn[standard]>=0.37.0
 pydantic>=2.12.0
 pydantic-settings>=2.11.0
+python-multipart>=0.0.20   # form and file uploads (category images)
 
 # Database
 sqlalchemy[asyncio]>=2.0.36,<2.1   # 2.1 loads compiled modules with no pure-Python fallback; Smart App Control can block them

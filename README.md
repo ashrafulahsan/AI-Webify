@@ -14,6 +14,9 @@ as `bwin_apis`:
 - **Translations** - every message and label the API sends comes from the
   `translations` table, in English or Bengali.
 - **Activity log** - an append-only audit trail, readable in either language.
+- **Categories** - category types (taxonomies) holding trees of categories up
+  to five levels deep, each with an image and its own typed custom fields,
+  plus public read endpoints for the website.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -90,7 +93,8 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   `labels.permission_name` template, and statuses, scopes, devices and
   activity types all have `labels.*` keys. Creating or renaming a role
   writes the request language's label; the row's own column keeps the
-  default-language text.
+  default-language text. Category types and categories work the same way,
+  under `labels.category_type.<slug>.*` and `labels.category.<slug>.*`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -107,7 +111,8 @@ language is missing a key, or when a placeholder is never given a value.
 ```
 app/
   core/          settings, database, security, i18n, translation catalog, errors
-  shared/        base repository, response envelope, data-scope enforcement
+  shared/        base repository, response envelope, data-scope enforcement,
+                 custom fields
   modules/       one package per feature:
     auth/          sign-in, sessions, devices, password reset
     users/         accounts, identities, roles held, profile details
@@ -115,9 +120,11 @@ app/
     permissions/   permission codes and role grants
     translations/  the translations table and its API
     activity_logs/ the audit trail
+    categories/    category types, the category tree, custom fields, images
+    media/         image uploads and where they are stored
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: five schema revisions, one data revision
+alembic/         migrations: six schema revisions, two data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -136,21 +143,48 @@ route uses any more is deleted with its grants. Permissions created through
 
 ## Database
 
-| Table                   | Holds                                                    |
-| ----------------------- | -------------------------------------------------------- |
-| `users`                 | accounts; soft-deleted                                   |
-| `user_identities`       | Google/Facebook sign-ins linked to an account            |
-| `user_details`          | optional profile: address, work, education, links        |
-| `user_roles`            | roles each account holds                                 |
-| `user_devices`          | devices an account signed in on                          |
-| `roles`                 | roles, with a level 0-100; soft-deleted                  |
-| `permissions`           | `resource.action` codes                                  |
-| `role_permissions`      | grants, each at a data scope                             |
-| `refresh_tokens`        | hashed refresh tokens and why each was revoked           |
-| `password_reset_tokens` | hashed reset links and one-time codes                    |
-| `translations`          | every message and label, per key and language            |
-| `activity_logs`         | the audit trail                                          |
-| `alembic_version`       | the applied migration                                    |
+| Table                    | Holds                                                     |
+| ------------------------ | --------------------------------------------------------- |
+| `users`                  | accounts; soft-deleted                                    |
+| `user_identities`        | Google/Facebook sign-ins linked to an account             |
+| `user_details`           | optional profile: address, work, education, links         |
+| `user_roles`             | roles each account holds                                  |
+| `user_devices`           | devices an account signed in on                           |
+| `roles`                  | roles, with a level 0-100; soft-deleted                   |
+| `permissions`            | `resource.action` codes                                   |
+| `role_permissions`       | grants, each at a data scope                              |
+| `refresh_tokens`         | hashed refresh tokens and why each was revoked            |
+| `password_reset_tokens`  | hashed reset links and one-time codes                     |
+| `translations`           | every message and label, per key and language             |
+| `activity_logs`          | the audit trail                                           |
+| `category_types`         | taxonomies, such as "Blog Topics"; soft-deleted           |
+| `categories`             | the tree in each type: parent, order, image; soft-deleted |
+| `category_custom_fields` | each category's own typed fields and their values         |
+| `alembic_version`        | the applied migration                                     |
+
+## Categories and uploads
+
+- **Categories** are grouped by category type and nest up to five levels.
+  `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
+  A category's parent must be of the same type, a move takes the whole
+  branch with it, and a type or category is deleted only once nothing is
+  filed under it.
+- **Custom fields** are typed extra values each category carries: text,
+  textarea, number, date, datetime, boolean, email, url, radio, checkbox,
+  select and image. Values are checked and normalized against their type
+  (`"YES"` is stored as `"true"`), and the website gets them typed, as
+  `{field_key: value}`.
+- **Images.** `POST /api/v1/categories/{id}/image` uploads a category's
+  picture. `POST /api/v1/categories/images` stores one before a category
+  exists: use the URL as `image` or as an `image` field's value. JPEG, PNG,
+  WebP and GIF are accepted; the contents must match the extension, and the
+  size is capped by `MAX_UPLOAD_SIZE_MB`. Files are written under
+  `UPLOAD_DIR` (default `app/storage/uploads`, not in git) and served at
+  `/media/...`. A replaced or removed image's file is deleted once no
+  category refers to it.
+- **The website** reads `GET /api/v1/public/categories`,
+  `/public/categories/{slug}` and `/public/category-types/{slug}` without
+  signing in. They return only active categories of active types.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

@@ -45,6 +45,21 @@ class LabelWriter:
         removed = await self.repository.delete_by_prefix(prefix)
         self._changes.extend((key, language, None) for key, language in removed)
 
+    async def move_prefix(self, old_prefix: str, new_prefix: str) -> None:
+        """Re-key every label under `old_prefix` to `new_prefix`, in every language.
+
+        For a record whose slug - and so the keys of its labels - changed.
+        Rows already under `new_prefix` are removed first: the new slug was
+        free, so no record owns them.
+        """
+        if old_prefix == new_prefix:
+            return
+        await self.remove_prefix(new_prefix)
+        moved = await self.repository.move_prefix(old_prefix, new_prefix)
+        for old_key, new_key, language, value in moved:
+            self._changes.append((old_key, language, None))
+            self._changes.append((new_key, language, value))
+
     def publish(self) -> None:
         """Apply the staged changes to the catalog. Call after committing."""
         for key, language, value in self._changes:

@@ -16,6 +16,8 @@ from app.core.database import AsyncSessionFactory, dispose_engine
 from app.core.docs import install_searchable_docs
 from app.core.exceptions import register_exception_handlers
 from app.core.i18n import LanguageMiddleware, Message
+from app.modules.media.constants import MEDIA_MOUNT_PATH
+from app.modules.media.static import MediaFiles
 from app.modules.permissions.services.permission import PermissionService
 from app.modules.translations.services.translation import TranslationService
 from app.shared.access import enforcement
@@ -109,6 +111,14 @@ def create_application() -> FastAPI:
     register_exception_handlers(application)
 
     application.include_router(api_router, prefix=settings.api_v1_prefix)
+
+    # Uploaded images, written by the local storage backend, are served
+    # straight from disk. The directory is created here because the mount
+    # refuses one that does not exist yet.
+    settings.upload_dir.mkdir(parents=True, exist_ok=True)
+    application.mount(
+        MEDIA_MOUNT_PATH, MediaFiles(directory=settings.upload_dir), name="media"
+    )
 
     return application
 

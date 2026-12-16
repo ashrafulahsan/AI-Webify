@@ -101,6 +101,7 @@ class ActivityModule(StrEnum):
     ROLES = "roles"
     PERMISSIONS = "permissions"
     TRANSLATIONS = "translations"
+    CATEGORIES = "categories"
     SYSTEM = "system"
 
 

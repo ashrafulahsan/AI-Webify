@@ -14,7 +14,10 @@ Each test is marked with its layer, so `pytest -m unit` and
 fails in seconds, before the database is even set up.
 """
 
+import atexit
 import os
+import shutil
+import tempfile
 
 # The selector event loop psycopg's async mode needs on Windows. Python only
 # imports `sitecustomize` by itself when the project root is on `PYTHONPATH`
@@ -26,6 +29,11 @@ import sitecustomize  # noqa: F401  # isort: skip
 # and the engine binds to whatever the database name is then.
 os.environ["POSTGRES_DB"] = os.environ.get("TEST_POSTGRES_DB", "webifydb_test")
 os.environ["ENVIRONMENT"] = "testing"
+# Uploads go to a throwaway directory, removed when the run ends, never into
+# the project's own `app/storage/uploads`.
+_UPLOAD_DIR = tempfile.mkdtemp(prefix="webify-test-uploads-")
+os.environ["UPLOAD_DIR"] = _UPLOAD_DIR
+atexit.register(shutil.rmtree, _UPLOAD_DIR, ignore_errors=True)
 
 from pathlib import Path  # noqa: E402
 

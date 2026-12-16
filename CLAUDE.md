@@ -60,7 +60,7 @@ Tests).
 
 ```
 app/core/         settings, async engine, security, i18n (Message), translation catalog, exceptions
-app/shared/       BaseRepository, response envelope, access control, activity-log service
+app/shared/       BaseRepository, response envelope, access control, activity-log service, custom fields
 app/modules/<m>/  models/ repositories/ schemas/ services/ routers/ permissions.py constants.py
 app/api/v1/router.py   mounts each module's router
 ```
@@ -101,7 +101,8 @@ app/api/v1/router.py   mounts each module's router
   database needs `PATCH /api/v1/translations/entries/{id}` or
   `POST /api/v1/translations/import`.
 - **Records have label keys too.** The families are:
-  - `labels.role.<slug_with_underscores>.name|description`;
+  - `labels.role.<slug_with_underscores>.name|description`, and the same
+    for `labels.category.<slug>.*` and `labels.category_type.<slug>.*`;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -112,6 +113,13 @@ app/api/v1/router.py   mounts each module's router
 
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
+- **A record with translated labels** (roles, category types, categories)
+  writes them with `LabelWriter`: `write()` the request language's text on
+  create and update, `move_prefix()` when the slug changes, then
+  `publish()` after the commit. The row's `name` and `description` columns
+  hold the default language and change only when the edit is made in it.
+  Its read schemas swap in the label in an `after` model validator. Keep
+  the slug short enough that the longest key fits in 255 characters.
 - **Stored messages must stay translatable.** Activity entries keep
   `description_key` and `description_params` next to an `en` rendering. A
   parameter that names a record with its own label must therefore be the
@@ -130,6 +138,10 @@ app/api/v1/router.py   mounts each module's router
 
   A route without one is logged at startup and fails
   `tests/unit/test_route_access.py`.
+- **Website reads live under `/public/`** (`/public/categories`): their own
+  routers, marked `public()`, GET only, and returning only what any visitor
+  may see (active records of active types). The route-access tests allow
+  `public()` there and refuse a write.
 - **Permission codes are `resource.action`, and the `permissions` table
   follows the routes.** It is synced at every startup
   (`PermissionService.sync_system_permissions`):
@@ -172,10 +184,12 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are five schema revisions and one data revision. The
-  data revision seeds the system roles, the 21 system permissions of the
-  time and the default grants. Startup has since removed one of them,
-  `activity_log.export`, because no route uses it. File names follow
+- **Revisions.** There are six schema revisions and two data revisions. The
+  first data revision seeds the system roles, the 21 system permissions of
+  the time and the default grants. Startup has since removed one of them,
+  `activity_log.export`, because no route uses it. The second adds the
+  `category.*` permissions and grants them to super-admin, admin and (all
+  but `delete`) content-editor. File names follow
   `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
 - **One concern per revision.** After autogenerating, read the result and
   split it if it mixes concerns. Then run `alembic check`.
@@ -183,6 +197,25 @@ The log is append-only.
   they apply the same data after the code changes. To change system roles,
   permissions or default grants for existing databases, add a new data
   migration. Never edit an applied one.
+
+### Custom fields and uploads
+
+- **Custom fields** (`app/shared/custom_fields`) are typed extra values a
+  record carries: `FieldType`, the limits, `CustomFieldInput` and
+  `CustomFieldRead`, and `resolve_custom_fields()`, which checks a submitted
+  set and turns it into rows of the owner's own model. A record saves its
+  whole set at once, through a `delete-orphan` relationship. Categories use
+  it; a new record type adds its own `<owner>_custom_fields` table with the
+  same columns.
+- **Uploads** go through `ImageUploadService` (`app/modules/media`) with the
+  `StorageDep` backend, under a per-module subdirectory such as
+  `categories/`. It accepts JPEG, PNG, WebP and GIF whose contents match
+  the extension, up to `MAX_UPLOAD_SIZE_MB`; SVG is refused because it can
+  carry script. The local backend writes under `UPLOAD_DIR` and the app
+  serves it at `/media` with `nosniff`. Store the returned URL, never a path.
+- **Removing a file.** After the commit, and only when no row refers to the
+  URL any more (`CategoryRepository.image_in_use`, deleted rows included).
+  An image may be shared between a record and its fields.
 
 ### psycopg and SQLAlchemy quirks
 
@@ -210,7 +243,8 @@ refuses a test file outside both folders.
   - Services are tested with fake repositories (`AsyncMock`), as in
     `test_role_service.py`.
 - **Integration tests (`tests/integration`)** call the real API through
-  `TestClient` against `webifydb_test`.
+  `TestClient` against `webifydb_test`. Uploads go to a temporary
+  `UPLOAD_DIR` that `tests/conftest.py` removes when the run ends.
   - `support.py` holds the demo-account constants (`SUPER_ADMIN`, `ADMIN`,
     `SUPPORT`, `EDITOR`, `CUSTOMER`, `SUSPENDED`), `PASSWORD`,
     `unique_email()`, `sign_in` and `bearer`.
@@ -228,13 +262,14 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 85% when 87% was measured.
+  `fail_under` in `pyproject.toml`, which was 87% when 89% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
   - roles start with `qa-role-` or `qa-grants-`;
   - permission codes start with `qa_`;
   - translation keys go in the `qa.` namespace;
+  - category types start with `qa-type-` and categories with `qa-cat-`;
   - accounts use `unique_email()`.
 
   Don't change the seeded demo accounts. Password reset is throttled per
@@ -284,5 +319,5 @@ refuses a test file outside both folders.
   platform-level.
 - **Commits.** Make one module or task per commit, as a conventional commit
   scoped to the module, for example `feat(roles): ...`, `fix(i18n): ...`,
-  `test: ...` or `docs: ...`. Commit only when asked. The repository has no
-  remote yet.
+  `test: ...` or `docs: ...`. Commit only when asked, and push only when
+  asked. `main` tracks `origin`, a GitHub repository.

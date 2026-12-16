@@ -35,3 +35,6 @@ CLAUDE.local.md
 
 # Claude Code hook state (test gate)
 .claude/state/
+
+# Uploaded files (local storage backend)
+app/storage/uploads/

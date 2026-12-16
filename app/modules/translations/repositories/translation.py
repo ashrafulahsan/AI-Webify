@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator, Mapping
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.core.constants import Language
@@ -137,6 +137,32 @@ class TranslationRepository(BaseRepository[Translation]):
         )
         await self.session.flush()
         return [(key, language) for key, language in result.all()]
+
+    async def move_prefix(
+        self, old_prefix: str, new_prefix: str
+    ) -> list[tuple[str, str, str, str]]:
+        """Re-key every key under `old_prefix` to start with `new_prefix`.
+
+        Used when a record whose labels live in the table changes its slug.
+        Returns `(old_key, new_key, language, value)` for each row moved.
+        """
+        result = await self.session.execute(
+            update(Translation)
+            .where(Translation.key.startswith(old_prefix, autoescape=True))
+            .values(
+                key=func.concat(
+                    new_prefix, func.substr(Translation.key, len(old_prefix) + 1)
+                ),
+                updated_at=func.now(),
+            )
+            .returning(Translation.key, Translation.language, Translation.value)
+            .execution_options(synchronize_session=False)
+        )
+        await self.session.flush()
+        return [
+            (f"{old_prefix}{key.removeprefix(new_prefix)}", key, language, value)
+            for key, language, value in result.all()
+        ]
 
 
 def _batches(

@@ -24,6 +24,7 @@ from app.modules.activity_logs.models.activity_log import (
     ActivityStatus,
 )
 from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
+from app.modules.categories.constants import CategoryStatus
 from app.modules.permissions.constants import (
     SYSTEM_PERMISSIONS,
     DataScope,
@@ -34,6 +35,7 @@ from app.modules.permissions.constants import (
 from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
 from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
 from app.modules.users.constants import AuthProvider, UserStatus
+from app.shared.custom_fields.constants import FieldType, field_type_label_key
 
 LOCALES = load_all_locales()
 ENGLISH = LOCALES[Language.EN]
@@ -121,6 +123,11 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.sign_in_portal.{p.value}" for p in SignInPortal),
         "labels.identifier_type.email",
         "labels.identifier_type.phone",
+        *(f"labels.category_status.{s}" for s in CategoryStatus),
+        *(field_type_label_key(t) for t in FieldType),
+        # Raised by `get_or_raise` as `NotFoundException("<model>")`.
+        "resources.category",
+        "resources.category_type",
         *_ERROR_CODE_TO_KEY.values(),
         *(cls.message_key for cls in _app_exceptions()),
     ]

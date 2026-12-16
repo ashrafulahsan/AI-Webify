@@ -11,7 +11,6 @@ import logging
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.catalog import catalog
@@ -37,7 +36,6 @@ from app.modules.roles.models.role import Role
 from app.modules.roles.policy import ensure_level_below, ensure_outranks
 from app.modules.roles.repositories.role import RoleRepository
 from app.modules.roles.schemas.role import RoleCreate, RoleUpdate
-from app.modules.translations.models.translation import Translation
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.repositories.filters import Filter
 from app.shared.schemas.pagination import SupportsPagination
@@ -218,7 +216,9 @@ class RoleService:
         updated = await self.repository.update(role, **changes) if changes else role
 
         if "slug" in changes:
-            await self._move_labels(old_slug, updated.slug)
+            await self.labels.move_prefix(
+                role_label_prefix(old_slug), role_label_prefix(updated.slug)
+            )
         if labels:
             await self.labels.write(
                 language,
@@ -247,8 +247,6 @@ class RoleService:
 
         await self.session.commit()
         self.labels.publish()
-        if "slug" in changes:
-            catalog.invalidate()
         return updated
 
     async def delete(self, role_id: uuid.UUID, *, actor: "User | None" = None) -> None:
@@ -350,23 +348,6 @@ class RoleService:
         if existing.deleted_at is not None:
             raise ConflictException(Message("roles.deleted_name_taken", name=name))
         raise ConflictException(Message("roles.name_taken", name=name))
-
-    async def _move_labels(self, old_slug: str, new_slug: str) -> None:
-        """Re-key a role's labels after its slug changes."""
-        old_prefix, new_prefix = role_label_prefix(old_slug), role_label_prefix(
-            new_slug
-        )
-        await self.session.execute(
-            update(Translation)
-            .where(Translation.key.startswith(old_prefix, autoescape=True))
-            .values(
-                key=func.concat(
-                    new_prefix, func.substr(Translation.key, len(old_prefix) + 1)
-                ),
-                updated_at=func.now(),
-            )
-            .execution_options(synchronize_session=False)
-        )
 
 
 def _current_label(role: Role, field: str) -> Any:

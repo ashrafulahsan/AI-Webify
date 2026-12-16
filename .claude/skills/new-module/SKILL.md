@@ -26,6 +26,16 @@ Create `app/modules/<name>/`:
 
 Mount the router in `app/api/v1/router.py`.
 
+Reuse what is shared rather than copying it from bwin:
+
+- **Custom fields.** Use `app/shared/custom_fields`: give the record its
+  own `<owner>_custom_fields` table with the columns of
+  `CategoryCustomField`, a `delete-orphan` relationship, and
+  `resolve_custom_fields()` to check a submitted set.
+- **Uploads.** Use `ImageUploadService` with `StorageDep`, under the
+  module's own subdirectory. Store the URL it returns. Delete the old file
+  after the commit, and only when no row still refers to it.
+
 ## 2. Permissions (`app/modules/permissions/constants.py`)
 
 - **Resource and actions.** Add the resource to `PermissionResource`. Add
@@ -38,6 +48,9 @@ Mount the router in `app/api/v1/router.py`.
   at `all`.
 - **Every route declares access:** a `can_*()` dependency, `public()` or
   `own_account()`.
+- **Website reads** go in their own router under `/public/<name>`, marked
+  `public()`, GET only, and return only what any visitor may see. See
+  `app/modules/categories/routers/public.py`.
 
 ## 3. Translations (both `app/locales/en.json` and `bn.json`)
 
@@ -56,6 +69,12 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
   `labels.activity_module.<name>` and the `activity.<name>.*` description
   keys.
 - **Enums.** Add `labels.<enum>.<value>` for any enum shown to users.
+- **Records with translated names** (like roles and categories). Keep their
+  text under `labels.<model>.<slug_with_underscores>.*`. Write it with
+  `LabelWriter`: `write()` on create and update, `move_prefix()` when the
+  slug changes, and `publish()` after the commit. A soft-deleted record
+  keeps its labels for a restore; call `remove_prefix()` only on a hard
+  delete. See `app/modules/categories/services/category_type.py`.
 
 `tests/unit/test_locales.py` lists anything missing.
 
@@ -75,7 +94,8 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
 - **Grants for existing databases.** If existing roles must receive the new
   permissions, add a separate data migration. Copy its constants into the
   migration rather than importing them from `app`. At startup the new codes
-  are created and granted only to super-admin.
+  are created and granted only to super-admin. The categories one,
+  `..._seed_category_permissions_and_grants.py`, is the model.
 - **Check.** Run `upgrade head`, then `alembic check`.
 - **Removing an endpoint.** If no other route uses its code, remove the code
   from `SYSTEM_PERMISSIONS`, from the default grants and from the locale

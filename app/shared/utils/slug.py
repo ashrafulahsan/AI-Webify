@@ -152,6 +152,7 @@ async def requested_slug(
     *,
     current: str | None = None,
     resource: str = "item",
+    max_length: int | None = SLUG_MAX_LENGTH,
 ) -> str:
     """An administrator's chosen slug, made URL-safe and checked to be free.
 
@@ -159,7 +160,7 @@ async def requested_slug(
     fine. `resource` names the kind of record as a `resources.*` key segment,
     for the conflict message. Raises `BadRequestException` when nothing
     usable is left after slugifying, `ConflictException` when another record
-    already has it.
+    already has it. `max_length` caps the slug at the record's column width.
     """
     # Imported here: `app.core.exceptions` is heavier than this module needs
     # for its other callers.
@@ -170,7 +171,7 @@ async def requested_slug(
     )
     from app.core.i18n import Message
 
-    slug = slugify(requested)
+    slug = slugify(requested, max_length=max_length)
     if not slug:
         raise BadRequestException(Message("errors.slug_unusable", value=requested))
     if slug != current and await exists(slug):

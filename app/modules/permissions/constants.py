@@ -87,6 +87,7 @@ class PermissionResource(StrEnum):
     PERMISSION = "permission"
     TRANSLATION = "translation"
     ACTIVITY_LOG = "activity_log"
+    CATEGORY = "category"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -104,6 +105,8 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     # never defined. A permission that does not exist cannot be granted by
     # mistake.
     PermissionResource.ACTIVITY_LOG: ["view"],
+    # Category types and the categories inside them share these codes.
+    PermissionResource.CATEGORY: ["view", "create", "update", "delete"],
 }
 
 
@@ -250,6 +253,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("permission", "view", "assign"),
         *_codes_for("translation", "view", "create", "update", "delete", "import"),
         *_codes_for("activity_log", "view"),
+        *_codes_for("category", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -261,9 +265,11 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding
-    # and removing keys follows the code, which is for administrators.
+    # and removing keys follows the code, which is for administrators. Files
+    # content under categories too, but deleting one is an admin's call.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
+        *_codes_for("category", "view", "create", "update"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

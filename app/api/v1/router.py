@@ -6,6 +6,12 @@ from app.api.v1 import health
 from app.modules.activity_logs.routers import my_router as my_activity_logs_router
 from app.modules.activity_logs.routers import router as activity_logs_router
 from app.modules.auth.routers import router as auth_router
+from app.modules.categories.routers import public_router as public_categories_router
+from app.modules.categories.routers import (
+    public_type_router as public_category_types_router,
+)
+from app.modules.categories.routers import router as categories_router
+from app.modules.categories.routers import type_router as category_types_router
 from app.modules.permissions.routers import router as permissions_router
 from app.modules.roles.routers import router as roles_router
 from app.modules.translations.routers import router as translations_router
@@ -23,3 +29,7 @@ api_router.include_router(permissions_router)
 api_router.include_router(translations_router)
 api_router.include_router(activity_logs_router)
 api_router.include_router(my_activity_logs_router)
+api_router.include_router(category_types_router)
+api_router.include_router(categories_router)
+api_router.include_router(public_categories_router)
+api_router.include_router(public_category_types_router)
