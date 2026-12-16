@@ -77,6 +77,10 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
   migration rather than importing them from `app`. At startup the new codes
   are created and granted only to super-admin.
 - **Check.** Run `upgrade head`, then `alembic check`.
+- **Removing an endpoint.** If no other route uses its code, remove the code
+  from `SYSTEM_PERMISSIONS`, from the default grants and from the locale
+  files. The next start then deletes the permission from the database, with
+  every role's grant of it. The unit tests list anything left behind.
 
 ## 6. Tests
 

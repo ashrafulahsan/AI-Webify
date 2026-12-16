@@ -640,12 +640,14 @@ class PermissionService:
         Stored grants wider than their permission allows are narrowed to fit
         (see `narrow_grants_to_allowed_scopes`).
 
-        This is what puts a new endpoint's permission in the role-permission
-        database: guard the route with a code, and the next start creates it.
-        A route code missing from `SYSTEM_PERMISSIONS` is still created, with
-        a warning - list it there so its default grants are written down. A
-        failure is logged rather than raised, so a database that is briefly
-        unreachable does not stop the API starting.
+        This is what keeps the role-permission database in step with the
+        endpoints. Guard a new route with a code, and the next start creates
+        it. Remove the last route guarded by a code, and the next start
+        deletes it (see `_remove_stale_permissions`). A route code missing from
+        `SYSTEM_PERMISSIONS` is still created, with a warning - list it there
+        so its default grants are written down. A failure is logged rather
+        than raised, so a database that is briefly unreachable does not stop
+        the API starting.
         """
         route_codes = set(route_codes)
         unlisted = sorted(route_codes - set(all_permission_codes()))
@@ -661,10 +663,19 @@ class PermissionService:
         except Exception:  # noqa: BLE001 - startup must not die on this
             await self.session.rollback()
             logger.exception("Could not sync system permissions")
-            return {"created": 0, "granted": 0, "narrowed": 0}
+            return {"created": 0, "removed": 0, "granted": 0, "narrowed": 0}
 
     async def _sync_system_permissions(self, route_codes: set[str]) -> dict[str, int]:
         created = await self.seed_system_permissions(route_codes)
+        # Only with the routes in hand: without them every permission would
+        # look unused.
+        removed = (
+            await self._remove_stale_permissions(
+                route_codes | set(all_permission_codes())
+            )
+            if route_codes
+            else 0
+        )
         narrowed = await self.narrow_grants_to_allowed_scopes()
 
         granted = await self._grant_to_super_admin(
@@ -673,7 +684,60 @@ class PermissionService:
         if granted:
             await self.session.commit()
             logger.info("Granted %d new permissions to super-admin", granted)
-        return {"created": created, "granted": granted, "narrowed": narrowed}
+        return {
+            "created": created,
+            "removed": removed,
+            "granted": granted,
+            "narrowed": narrowed,
+        }
+
+    async def _remove_stale_permissions(self, wanted: set[str]) -> int:
+        """Delete the built-in permissions that no route uses any more.
+
+        Removing an endpoint removes its permission once no other route is
+        guarded by the same code: the row, every role's grant of it (by
+        cascade) and its labels in the translations table. Each removal is in
+        the activity log with the roles that held it and at which scope, so a
+        grant can be restored if the code comes back.
+
+        Only built-in permissions (`is_system`), which the code created, are
+        removed. One added through `POST /permissions` is an administrator's,
+        guards no route by design, and is left alone.
+        """
+        stale = [
+            permission
+            for permission in await self.repository.list(sort_by="code")
+            if permission.is_system and permission.code not in wanted
+        ]
+        if not stale:
+            return 0
+
+        for permission in stale:
+            code = permission.code
+            before = snapshot(permission)
+            held_by = await self.repository.holders(permission.id)
+            await self.repository.delete(permission)
+            await self.labels.remove_prefix(permission_label_key(code, ""))
+            await self.activity.record(
+                ActivityAction.DELETE,
+                entity_type="Permission",
+                entity_id=code,
+                description=Message("activity.permissions.removed", code=code),
+                old_values={**before, "held_by": held_by},
+                module=ActivityModule.SYSTEM,
+            )
+
+        await self.session.commit()
+        self.labels.publish()
+
+        codes = sorted(permission.code for permission in stale)
+        logger.warning(
+            "Removed %d permission(s) that no route uses any more, with their "
+            "grants: %s",
+            len(codes),
+            ", ".join(codes),
+        )
+        return len(codes)
 
     async def _grant_to_super_admin(
         self,

@@ -129,6 +129,11 @@ Each module has `models/`, `repositories/` (queries, flush only), `services/`
 route declares its access - a permission code, `public()` or `own_account()` -
 and `tests/unit/test_route_access.py` fails on one that does not.
 
+The `permissions` table follows the routes. At startup, a code a new route
+uses is created and granted to super-admin, and a built-in permission that no
+route uses any more is deleted with its grants. Permissions created through
+`POST /permissions` are never removed automatically.
+
 ## Database
 
 | Table                   | Holds                                                    |

@@ -130,12 +130,27 @@ app/api/v1/router.py   mounts each module's router
 
   A route without one is logged at startup and fails
   `tests/unit/test_route_access.py`.
-- **Permission codes are `resource.action`.** At startup every code a route
-  uses is written to `permissions` and granted to super-admin only, and so
-  is a permission created through `POST /permissions`. Granting
-  it to another existing role is the administrator's decision, or the job of
-  a new data migration. The seed fills grants only for roles that hold none
-  yet.
+- **Permission codes are `resource.action`, and the `permissions` table
+  follows the routes.** It is synced at every startup
+  (`PermissionService.sync_system_permissions`):
+  - **A new code.** Every code a route uses is created and granted to
+    super-admin only, and so is a permission created through
+    `POST /permissions`. Granting it to another existing role is the
+    administrator's decision, or the job of a new data migration. The seed
+    fills grants only for roles that hold none yet.
+  - **A code no route uses any more.** Once the last endpoint guarded by it
+    is removed, the permission is deleted with every role's grant and its
+    labels. The activity log records which roles held it, at which scope.
+    Only built-in permissions (`is_system`) are removed; ones made through
+    `POST /permissions` are the administrators'.
+  - **Keep `SYSTEM_PERMISSIONS` equal to the route codes.**
+    `tests/unit/test_route_access.py` checks both directions, and
+    `test_locales.py` refuses `labels.permission.*` keys for codes that are
+    not declared. When you remove an endpoint, also remove its code and labels
+    if no other route uses them.
+  - **Caveat.** Starting an older build, or another branch, against the same
+    database removes the permissions that only newer routes use, and admins'
+    grants of them go too.
 - **Grants carry a data scope:** `own`, `assigned` or `all`.
   `app/shared/access/registry.py` maps each scoped model to its resource and
   rule, and a session hook applies the filter automatically. A resource that
@@ -158,8 +173,10 @@ The log is append-only.
 ### Migrations
 
 - **Revisions.** There are five schema revisions and one data revision. The
-  data revision seeds the system roles, the 21 system permissions and the
-  default grants. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
+  data revision seeds the system roles, the 21 system permissions of the
+  time and the default grants. Startup has since removed one of them,
+  `activity_log.export`, because no route uses it. File names follow
+  `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
 - **One concern per revision.** After autogenerating, read the result and
   split it if it mixes concerns. Then run `alembic check`.
 - **Data migrations copy their constants.** They never import from `app`, so

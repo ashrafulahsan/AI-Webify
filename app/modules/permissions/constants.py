@@ -89,7 +89,11 @@ class PermissionResource(StrEnum):
     ACTIVITY_LOG = "activity_log"
 
 
-#: Which actions exist for each resource. Seeded by migration.
+#: Which actions exist for each resource: exactly the codes the routes are
+#: guarded by. `tests/unit/test_route_access.py` holds the two together, and
+#: at startup a code no route uses any more is removed from the database.
+#: So adding an endpoint with a new code means listing it here, and removing
+#: the last endpoint with a code means removing it here.
 SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.USER: ["view", "create", "update", "delete"],
     PermissionResource.ROLE: ["view", "create", "update", "delete", "assign"],
@@ -99,7 +103,7 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     # nothing may edit or remove one, so the codes that would allow it are
     # never defined. A permission that does not exist cannot be granted by
     # mistake.
-    PermissionResource.ACTIVITY_LOG: ["view", "export"],
+    PermissionResource.ACTIVITY_LOG: ["view"],
 }
 
 
@@ -245,7 +249,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         # name routes that exist in code, which is the platform's business.
         *_codes_for("permission", "view", "assign"),
         *_codes_for("translation", "view", "create", "update", "delete", "import"),
-        *_codes_for("activity_log", "view", "export"),
+        *_codes_for("activity_log", "view"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,

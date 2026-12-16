@@ -8,7 +8,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.router import api_router
 from app.core.catalog import catalog
+from app.core.constants import Language
+from app.modules.permissions.constants import DataScope
+from app.modules.permissions.repositories.permission import PermissionRepository
+from app.modules.permissions.services.permission import PermissionService
+from app.modules.roles.repositories.role import RoleRepository
+from app.modules.translations.services.labels import LabelWriter
+from app.shared.access.audit import endpoint_catalogue
 from tests.integration.support import ADMIN, API, SUPER_ADMIN, SUPPORT
 
 Headers = Callable[[str], dict[str, str]]
@@ -322,3 +330,117 @@ def test_a_single_grant_is_checked(
 
     missing = client.get(f"{url}/user.delete", headers=headers).json()["data"]
     assert (missing["granted"], missing["scope"]) == (False, None)
+
+
+# -- Following the routes -------------------------------------------------
+
+
+async def _scalar(session: AsyncSession, query: str, **params: object) -> object:
+    return (await session.execute(text(query), params)).scalar()
+
+
+async def test_a_permission_no_route_uses_is_removed_at_startup(
+    client: TestClient, session: AsyncSession, permission_code: str
+) -> None:
+    """What startup does once the last endpoint guarded by a code is gone.
+
+    `client` is requested so the app's own startup sync has already run;
+    the one called here sees only what this test set up.
+    """
+    gone = f"qa_gone_{uuid.uuid4().hex[:8]}.view"
+    custom = permission_code  # Made through the API: an administrator's own.
+    permissions = PermissionRepository(session)
+    stale = await permissions.create(
+        code=gone,
+        resource=gone.split(".")[0],
+        action="view",
+        name="Gone",
+        is_system=True,
+    )
+    await permissions.create(
+        code=custom,
+        resource=custom.split(".")[0],
+        action="publish",
+        name="Custom",
+        is_system=False,
+    )
+    admin = await RoleRepository(session).get_by_slug("admin")
+    await permissions.grant(admin.id, [stale.id], {stale.id: DataScope.ALL})
+    await LabelWriter(session).write(
+        Language.EN, {f"labels.permission.{gone}.description": "Gone."}
+    )
+    await session.commit()
+
+    route_codes = {
+        code for entry in endpoint_catalogue(api_router, API) for code in entry.codes
+    }
+    result = await PermissionService(session).sync_system_permissions(route_codes)
+
+    assert result["removed"] == 1
+    assert (
+        await _scalar(
+            session, "SELECT count(*) FROM permissions WHERE code = :c", c=gone
+        )
+        == 0
+    )
+    assert (
+        await _scalar(
+            session,
+            "SELECT count(*) FROM role_permissions WHERE permission_id = :id",
+            id=stale.id,
+        )
+        == 0
+    )
+    assert (
+        await _scalar(
+            session,
+            "SELECT count(*) FROM translations WHERE key LIKE :k",
+            k=f"labels.permission.{gone}.%",
+        )
+        == 0
+    )
+    # Not built in, so not the code's to remove - though no route uses it.
+    assert (
+        await _scalar(
+            session, "SELECT count(*) FROM permissions WHERE code = :c", c=custom
+        )
+        == 1
+    )
+
+    entry = (
+        await session.execute(
+            text(
+                "SELECT description_key, old_values FROM activity_logs "
+                "WHERE entity_id = :c"
+            ),
+            {"c": gone},
+        )
+    ).one()
+    assert entry.description_key == "activity.permissions.removed"
+    assert entry.old_values["held_by"] == {"admin": "all"}
+
+
+async def test_nothing_is_removed_without_the_route_list(
+    client: TestClient, session: AsyncSession, permission_code: str
+) -> None:
+    """The seed syncs without the routes; then nothing can be judged unused."""
+    await PermissionRepository(session).create(
+        code=permission_code,
+        resource=permission_code.split(".")[0],
+        action="publish",
+        name="Kept",
+        is_system=True,
+    )
+    await session.commit()
+
+    result = await PermissionService(session).sync_system_permissions(())
+
+    assert result["removed"] == 0
+    assert (
+        await _scalar(
+            session,
+            "SELECT count(*) FROM permissions WHERE code = :c",
+            c=permission_code,
+        )
+        == 1
+    )

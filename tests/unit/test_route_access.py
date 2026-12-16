@@ -77,6 +77,21 @@ def test_every_code_a_route_needs_is_a_system_permission() -> None:
         assert set(entry.codes) <= known, f"{entry.method} {entry.path}: {entry.codes}"
 
 
+def test_every_system_permission_guards_a_route() -> None:
+    """The other half: a declared code no route uses has nothing to grant.
+
+    At startup such a permission is removed from the database, so leaving it
+    in SYSTEM_PERMISSIONS would only have the seed put it back each time.
+    After removing an endpoint, remove its code there too (and its labels in
+    app/locales) if no other route is guarded by it.
+    """
+    used = {
+        code for entry in endpoint_catalogue(api_router, API) for code in entry.codes
+    }
+
+    assert sorted(set(all_permission_codes()) - used) == []
+
+
 def test_permission_routes_need_a_code_and_open_routes_none() -> None:
     for entry in endpoint_catalogue(api_router, API):
         if entry.access in {RoutePolicy.PERMISSION, RoutePolicy.SELF_SERVICE}:

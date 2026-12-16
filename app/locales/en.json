@@ -294,6 +294,7 @@
       "created": "Created the permission {code}.",
       "updated": "Updated the permission {code}.",
       "deleted": "Deleted the permission {code}.",
+      "removed": "Removed the permission {code}: no endpoint uses it any more.",
       "granted": "Granted {count} permission(s) to {role}.",
       "revoked": "Revoked {count} permission(s) from {role}.",
       "replaced": "Set the permissions of {role} ({count} in all).",
@@ -403,9 +404,6 @@
       "activity_log": {
         "view": {
           "description": "Read the activity log."
-        },
-        "export": {
-          "description": "Export the activity log."
         }
       }
     },

@@ -28,7 +28,7 @@ from app.modules.roles.constants import SYSTEM_ROLES
 
 def test_a_code_is_resource_dot_action() -> None:
     assert build_code("user", "view") == "user.view"
-    assert split_code("activity_log.export") == ("activity_log", "export")
+    assert split_code("activity_log.view") == ("activity_log", "view")
 
 
 def test_every_system_code_is_well_formed_and_unique() -> None:
@@ -47,10 +47,9 @@ def test_system_permissions_use_only_declared_resources_and_actions() -> None:
 
 def test_the_activity_log_cannot_be_edited() -> None:
     """No code exists that could alter or remove an audit entry."""
-    assert set(SYSTEM_PERMISSIONS[PermissionResource.ACTIVITY_LOG]) == {
-        "view",
-        "export",
-    }
+    actions = set(SYSTEM_PERMISSIONS[PermissionResource.ACTIVITY_LOG])
+
+    assert actions & {"create", "update", "delete"} == set()
 
 
 # -- Scopes ---------------------------------------------------------------

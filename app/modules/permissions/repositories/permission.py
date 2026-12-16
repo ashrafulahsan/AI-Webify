@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from app.modules.permissions.constants import DataScope
 from app.modules.permissions.models.permission import Permission
 from app.modules.permissions.models.role_permission import role_permissions
+from app.modules.roles.models.role import Role
 from app.shared.repositories.base import BaseRepository
 
 
@@ -188,6 +189,16 @@ class PermissionRepository(BaseRepository[Permission]):
         )
         await self.session.flush()
         return result.rowcount
+
+    async def holders(self, permission_id: uuid.UUID) -> dict[str, DataScope]:
+        """The roles that hold this permission, by slug, with each scope."""
+        result = await self.session.execute(
+            select(Role.slug, role_permissions.c.scope)
+            .join(Role, Role.id == role_permissions.c.role_id)
+            .where(role_permissions.c.permission_id == permission_id)
+            .order_by(Role.slug)
+        )
+        return {slug: DataScope(scope) for slug, scope in result.all()}
 
     async def count_roles_holding(
         self, permission_id: uuid.UUID, *, excluding: uuid.UUID | None = None

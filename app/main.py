@@ -48,11 +48,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown hooks."""
     await install_translations()
 
-    # Every permission a route is guarded by - listed in SYSTEM_PERMISSIONS
-    # or not - is written to the role-permission database now, so a new or
-    # edited endpoint's permission is on the roles screen from its first
-    # start. Routes with no access policy at all are named in the log; the
-    # test suite refuses them outright.
+    # The role-permission database follows the routes. Every permission a
+    # route is guarded by - listed in SYSTEM_PERMISSIONS or not - is written
+    # to it now, so a new endpoint's permission is on the roles screen from
+    # its first start; a built-in permission no route uses any more is
+    # deleted, with its grants. Routes with no access policy at all are named
+    # in the log; the test suite refuses them outright.
     route_codes = {
         code
         for entry in endpoint_catalogue(api_router, settings.api_v1_prefix)

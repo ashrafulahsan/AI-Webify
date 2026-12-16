@@ -29,6 +29,7 @@ from app.modules.permissions.constants import (
     DataScope,
     PermissionAction,
     PermissionResource,
+    all_permission_codes,
 )
 from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
 from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
@@ -184,3 +185,21 @@ def test_every_custom_validation_error_is_translated() -> None:
 
 def test_every_label_the_code_builds_is_translated() -> None:
     assert sorted(set(_dynamic_keys()) - set(ENGLISH)) == []
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_permission_labels_name_only_system_permissions(language: Language) -> None:
+    """A removed endpoint's permission leaves no labels behind.
+
+    Startup removes the permission and its rows in the translations table,
+    but a key still in the locale files would be copied back on every start.
+    """
+    prefix = "labels.permission."
+    codes = set(all_permission_codes())
+    labelled = {
+        key.removeprefix(prefix).rpartition(".")[0]
+        for key in LOCALES[language]
+        if key.startswith(prefix)
+    }
+
+    assert sorted(labelled - codes) == []
