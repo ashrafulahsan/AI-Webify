@@ -90,6 +90,7 @@ class PermissionResource(StrEnum):
     CATEGORY = "category"
     MEDIA = "media"
     GALLERY = "gallery"
+    MENU = "menu"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -111,6 +112,7 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.CATEGORY: ["view", "create", "update", "delete"],
     PermissionResource.MEDIA: ["view", "create", "update", "delete"],
     PermissionResource.GALLERY: ["view", "create", "update", "delete"],
+    PermissionResource.MENU: ["view", "create", "update", "delete"],
 }
 
 
@@ -260,6 +262,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("category", "view", "create", "update", "delete"),
         *_codes_for("media", "view", "create", "update", "delete"),
         *_codes_for("gallery", "view", "create", "update", "delete"),
+        *_codes_for("menu", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -272,14 +275,15 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     ],
     # Looks after the platform's wording: edits existing text, but adding
     # and removing keys follows the code, which is for administrators. Files
-    # content under categories and builds galleries too, but deleting one is
-    # an admin's call. Uploads freely, and tidies away their own uploads -
-    # `media.delete` at `own`, see DEFAULT_GRANT_SCOPES.
+    # content under categories, builds galleries and arranges the menus too,
+    # but deleting one is an admin's call. Uploads freely, and tidies away
+    # their own uploads - `media.delete` at `own`, see DEFAULT_GRANT_SCOPES.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
         *_codes_for("media", "view", "create", "update", "delete"),
         *_codes_for("gallery", "view", "create", "update"),
+        *_codes_for("menu", "view", "create", "update"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

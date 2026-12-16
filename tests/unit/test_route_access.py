@@ -78,6 +78,24 @@ def test_admin_routes_name_their_permission() -> None:
         "gallery.view",
         "gallery.update",
     }
+    assert by_key["GET", f"{API}/menus/categories"].codes == {"menu.view"}
+    assert by_key["PUT", f"{API}/menus/{{menu_id}}/parent"].codes == {
+        "menu.view",
+        "menu.update",
+    }
+    assert by_key["POST", f"{API}/menus/{{menu_id}}/image"].codes == {
+        "menu.view",
+        "menu.update",
+        "media.create",
+    }
+    assert by_key["PUT", f"{API}/menus/{{menu_id}}/image"].codes == {
+        "menu.view",
+        "menu.update",
+    }
+    assert by_key["POST", f"{API}/menus/{{menu_id}}/restore"].codes == {
+        "menu.view",
+        "menu.delete",
+    }
 
 
 def test_the_website_routes_are_reads() -> None:

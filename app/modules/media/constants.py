@@ -68,6 +68,7 @@ class MediaUsageKind(StrEnum):
     CATEGORY_FIELD = "category_field"
     GALLERY_ITEM = "gallery_item"
     GALLERY_COVER = "gallery_cover"
+    MENU_IMAGE = "menu_image"
 
 
 def media_type_label(media_type: str) -> "Message":

@@ -108,7 +108,8 @@ app/api/v1/router.py   mounts each module's router
     for `labels.category.<slug>.*`, `labels.category_type.<slug>.*` and
     `labels.gallery.<slug>.*`;
   - `labels.media_file.<id_hex>.title|alt_text|caption`, keyed by id
-    because a library file has no slug;
+    because a library file has no slug, and
+    `labels.menu.<id_hex>.title|description` for the same reason;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -120,10 +121,10 @@ app/api/v1/router.py   mounts each module's router
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
-  galleries, library files) writes them with `LabelWriter`: `write()` the
-  request language's text on create and update, `move_prefix()` when the
-  slug changes, `remove_prefix()` when the row is deleted for good, then
-  `publish()` after the commit. The row's `name` and `description` columns
+  galleries, library files, menu items) writes them with `LabelWriter`:
+  `write()` the request language's text on create and update,
+  `move_prefix()` when the slug changes, `remove_prefix()` when the row is
+  deleted for good, then `publish()` after the commit. The row's `name` and `description` columns
   hold the default language and change only when the edit is made in it.
   Its read schemas swap in the label in an `after` model validator. Keep
   the slug short enough that the longest key fits in 255 characters.
@@ -194,7 +195,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are eight schema revisions and three data
+- **Revisions.** There are nine schema revisions and four data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -204,6 +205,9 @@ The log is append-only.
   - **Third.** Adds `media.*` and `gallery.*`. Admin gets all of them.
     Content-editor gets all but `gallery.delete`, with `media.delete` at
     `own`.
+  - **Fourth.** Seeds the Menu Category type (pinned id, slug
+    `menu-type`, en and bn labels) and `menu.*`. Admin gets all of them,
+    content-editor all but `menu.delete`.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -263,6 +267,24 @@ The log is append-only.
   commit, best effort. Deleted records that still point at the file let go
   through their foreign keys.
 
+### Menus (`app/modules/menus`)
+
+- **A navigation is a category** of the Menu Category type, which the
+  data migration seeds under `MENU_CATEGORY_TYPE_ID` (the same id as in
+  bwin). `MenuService` finds the type by that id, then by the slug
+  `menu-type`, and every write checks that an item's category is of that
+  type and active (`_resolve_menu_category`). A foreign key can only say
+  "some category".
+- **The tree** follows the category tree's rules: a parent in the same
+  navigation, no cycles, `MAX_MENU_DEPTH` levels, `sort_order` from 0 with
+  `reorder` and `move`. bwin's 1-based `order` was not carried over.
+- **Categories know about menus.** `CategoryService` refuses to delete a
+  category, or move it to another type, while live menu items are filed
+  under it (`MenuRepository.count_in_category`).
+- **The website** reads `/public/menus/{category_slug}`. An inactive item
+  drops out with its whole branch (`visible_rows`); the admin tree shows
+  everything.
+
 ### psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -315,7 +337,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 88% when 90% was measured.
+  `fail_under` in `pyproject.toml`, which was 89% when 91% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -323,7 +345,9 @@ refuses a test file outside both folders.
   - permission codes start with `qa_`;
   - translation keys go in the `qa.` namespace;
   - category types start with `qa-type-`, categories with `qa-cat-` and
-    galleries with `qa-gal-`;
+    galleries with `qa-gal-`. A test navigation is a `qa-cat-` category of
+    the Menu Category type; `remove_test_categories()` removes the menu
+    items filed under one, and their labels, before the categories;
   - uploaded files are named with `qa_file()`, so their names start with
     `qa-`. `remove_test_media()` and `remove_test_galleries()` in
     `support.py` delete the rows and labels; the bytes go to a temporary

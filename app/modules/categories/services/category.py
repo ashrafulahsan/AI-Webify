@@ -10,6 +10,10 @@ A category's name and description live in the `translations` table under
 `labels.category.<slug>.*`, as a type's do; see `category_type.py`. Its
 image is a file of the media library, chosen there or uploaded into it from
 here; the library, not the category, decides when the file goes.
+
+A category of the Menu Category type is a navigation, and menu items are
+filed under it (`app.modules.menus`). While live items are, it is neither
+deleted nor moved to another type: the items would hang from nothing.
 """
 
 import logging
@@ -60,6 +64,7 @@ from app.modules.media.constants import MediaType
 from app.modules.media.services.media import MediaService
 from app.modules.media.services.picker import MediaPicker
 from app.modules.media.storage.base import StorageBackend
+from app.modules.menus.repositories.menu import MenuRepository
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.custom_fields import (
     CustomFieldInput,
@@ -116,6 +121,7 @@ class CategoryService:
         self.activity = ActivityLogService(session, ActivityModule.CATEGORIES)
         self.labels = LabelWriter(session)
         self.picker = MediaPicker(session)
+        self.menus = MenuRepository(session)
 
     # -- Reads ----------------------------------------------------------
 
@@ -685,7 +691,7 @@ class CategoryService:
     async def delete(
         self, category_id: uuid.UUID, *, actor: "User | None" = None
     ) -> None:
-        """Soft delete a category, refusing while it still has children.
+        """Soft delete a category, refusing while it has children or menu items.
 
         Cascading would remove a whole branch with one click; refusing makes
         the administrator look at what they would lose. Its labels and its
@@ -700,6 +706,16 @@ class CategoryService:
                     "categories.has_children",
                     category=category_name(category),
                     count=children,
+                )
+            )
+
+        menu_items = await self.menus.count_in_category(category.id)
+        if menu_items:
+            raise ConflictException(
+                Message(
+                    "categories.has_menu_items",
+                    category=category_name(category),
+                    count=menu_items,
                 )
             )
 
@@ -795,6 +811,8 @@ class CategoryService:
             await self._require_type(type_id)
             if await self.repository.count_children(category.id):
                 raise BadRequestException(Message("categories.type_move_children"))
+            if await self.menus.count_in_category(category.id):
+                raise BadRequestException(Message("categories.type_move_menu_items"))
 
         await self._guard_parent(category, parent_id, type_id)
 

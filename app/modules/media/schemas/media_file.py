@@ -158,9 +158,11 @@ class MediaUseRead(BaseModel):
 
     kind: MediaUsageKind
     kind_label: str = Field(default="", description="How it is used, translated.")
-    record_id: uuid.UUID = Field(description="The category's or gallery's id.")
+    record_id: uuid.UUID = Field(
+        description="The category's, gallery's or menu item's id."
+    )
     name: str = Field(description="The record's name, in the request language.")
-    slug: str
+    slug: str | None = Field(description="The record's slug; null for a menu item.")
 
     @model_validator(mode="after")
     def _label(self) -> "MediaUseRead":

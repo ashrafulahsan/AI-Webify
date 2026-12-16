@@ -65,6 +65,49 @@ def qa_file(name: str) -> str:
     return f"{QA_FILE_PREFIX}{uuid.uuid4().hex[:8]}-{name}"
 
 
+async def remove_test_categories(session: AsyncSession) -> None:
+    """Delete the types and categories tests made, and their labels.
+
+    Every type's slug starts `qa-type-` and every category's `qa-cat-`. Menu
+    items filed under one go first, labels and all - a test navigation is a
+    `qa-cat-` category of the Menu Category type. Parents are cut loose
+    before the rows go: a parent pointer refuses to dangle.
+    """
+    test_menus = (
+        "SELECT m.id FROM menus m JOIN categories c ON c.id = m.menu_category_id "
+        "WHERE c.slug LIKE 'qa-cat-%'"
+    )
+    await session.execute(
+        text(
+            "DELETE FROM translations t USING menus m "
+            f"WHERE m.id IN ({test_menus}) "
+            "AND t.key LIKE 'labels.menu.' || replace(m.id::text, '-', '') || '.%'"
+        )
+    )
+    await session.execute(
+        text(f"UPDATE menus SET parent_id = NULL WHERE id IN ({test_menus})")
+    )
+    await session.execute(text(f"DELETE FROM menus WHERE id IN ({test_menus})"))
+
+    await session.execute(
+        text(
+            "UPDATE categories SET parent_category_id = NULL "
+            "WHERE slug LIKE 'qa-cat-%'"
+        )
+    )
+    await session.execute(text("DELETE FROM categories WHERE slug LIKE 'qa-cat-%'"))
+    await session.execute(
+        text("DELETE FROM category_types WHERE slug LIKE 'qa-type-%'")
+    )
+    await session.execute(
+        text(
+            "DELETE FROM translations WHERE key LIKE 'labels.category.qa_cat_%' "
+            "OR key LIKE 'labels.category_type.qa_type_%'"
+        )
+    )
+    await session.commit()
+
+
 async def remove_test_galleries(session: AsyncSession) -> None:
     """Delete the galleries tests made (slugs start `qa-gal-`) and their labels.
 

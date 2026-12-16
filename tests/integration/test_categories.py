@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -17,6 +16,7 @@ from tests.integration.support import (
     EDITOR,
     SUPPORT,
     qa_file,
+    remove_test_categories,
     remove_test_media,
 )
 
@@ -32,26 +32,9 @@ async def cleanup(session: AsyncSession) -> AsyncIterator[None]:
     """Remove the types, categories and files this module made, and their labels.
 
     Every type's slug starts `qa-type-` and every category's `qa-cat-`.
-    Parents are cut loose first: a parent pointer refuses to dangle.
     """
     yield
-    await session.execute(
-        text(
-            "UPDATE categories SET parent_category_id = NULL "
-            "WHERE slug LIKE 'qa-cat-%'"
-        )
-    )
-    await session.execute(text("DELETE FROM categories WHERE slug LIKE 'qa-cat-%'"))
-    await session.execute(
-        text("DELETE FROM category_types WHERE slug LIKE 'qa-type-%'")
-    )
-    await session.execute(
-        text(
-            "DELETE FROM translations WHERE key LIKE 'labels.category.qa_cat_%' "
-            "OR key LIKE 'labels.category_type.qa_type_%'"
-        )
-    )
-    await session.commit()
+    await remove_test_categories(session)
     await remove_test_media(session)
 
 

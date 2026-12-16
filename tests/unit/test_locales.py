@@ -27,6 +27,7 @@ from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPorta
 from app.modules.categories.constants import CategoryStatus
 from app.modules.galleries.constants import GalleryStatus
 from app.modules.media.constants import MediaType, MediaUsageKind
+from app.modules.menus.constants import MenuStatus
 from app.modules.permissions.constants import (
     SYSTEM_PERMISSIONS,
     DataScope,
@@ -130,11 +131,15 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.media_type.{t}" for t in MediaType),
         *(f"labels.media_usage.{k}" for k in MediaUsageKind),
         *(f"labels.gallery_status.{s}" for s in GalleryStatus),
+        *(f"labels.menu_status.{s}" for s in MenuStatus),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
         "resources.media_file",
         "resources.gallery",
+        "resources.menu",
+        # The website's navigation, raised by `public_tree`.
+        "resources.menu_category",
         *_ERROR_CODE_TO_KEY.values(),
         *(cls.message_key for cls in _app_exceptions()),
     ]

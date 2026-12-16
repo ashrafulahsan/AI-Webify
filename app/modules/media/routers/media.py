@@ -251,9 +251,10 @@ async def get_media(db: DbSession, media_id: MediaId) -> APIResponse[MediaFileRe
     response_model=APIResponse[list[MediaUseRead]],
     summary="List where a file is used",
     description=(
-        "Every live category and gallery using the file: as a category's "
-        "image or in its image fields, as a gallery's item or cover. A file "
-        "in use cannot be moved to the trash."
+        "Every live category, gallery and menu item using the file: as a "
+        "category's image or in its image fields, as a gallery's item or "
+        "cover, as a menu item's image. A file in use cannot be moved to the "
+        "trash."
     ),
 )
 async def get_media_usage(
@@ -293,7 +294,8 @@ async def update_media(
     summary="Move a file to the trash",
     description=(
         "The file stays stored and can be restored. Refused with `409` while "
-        "a live category or gallery uses it: see `GET /media/{media_id}/usage`."
+        "a live category, gallery or menu item uses it: see "
+        "`GET /media/{media_id}/usage`."
     ),
     dependencies=[can_delete()],
 )

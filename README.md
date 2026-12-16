@@ -22,6 +22,9 @@ as `bwin_apis`:
   text in either language, a trash, and a record of where each file is used.
 - **Galleries** - named, ordered selections of library files, with a cover,
   shown on the website.
+- **Menus** - the website's navigations (main bar, footer, sidebar), each a
+  tree of links up to five levels deep, with titles in either language and
+  an optional picture from the library.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -101,7 +104,8 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   default-language text. Category types, categories and galleries work the
   same way, under `labels.category_type.<slug>.*`, `labels.category.<slug>.*`
   and `labels.gallery.<slug>.*`. A library file's title, alternative text and
-  caption are under `labels.media_file.<id>.*`.
+  caption are under `labels.media_file.<id>.*`, and a menu item's title and
+  description under `labels.menu.<id>.*`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -130,9 +134,10 @@ app/
     categories/    category types, the category tree, custom fields, images
     media/         the media library: uploads, file checks, storage, usage
     galleries/     galleries of library files
+    menus/         the website's navigations and their items
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: eight schema revisions, three data revisions
+alembic/         migrations: nine schema revisions, four data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -171,9 +176,10 @@ route uses any more is deleted with its grants. Permissions created through
 | `media_files`            | the media library: one row per stored file; soft-deleted  |
 | `galleries`              | named, ordered selections of library files; soft-deleted  |
 | `gallery_items`          | each gallery's files, in order                            |
+| `menus`                  | navigation items: menu, parent, order, link; soft-deleted |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories, media and galleries
+## Categories, media, galleries and menus
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -198,7 +204,7 @@ route uses any more is deleted with its grants. Permissions created through
     alternative text and caption. `POST /media/batch` takes up to 20,
     all or none.
   - **Removing a file:** `DELETE /media/{id}` moves it to the trash and is
-    refused while a live category or gallery uses it. See
+    refused while a live category, gallery or menu item uses it. See
     `GET /media/{id}/usage`. `DELETE /media/{id}/permanent` removes a
     trashed file for good.
 - **The picker popup.** Where a record takes a library file, the admin
@@ -222,10 +228,30 @@ route uses any more is deleted with its grants. Permissions created through
   kind, in order. `PUT /galleries/{id}/items` sets the whole list and
   `POST` adds to it. The cover is a chosen image, or else the gallery's
   first image.
+- **Menus** (`/api/v1/menus`) hold the website's navigations.
+  - **A navigation is a category** of the **Menu Category** type, which a
+    migration seeds with a fixed id (slug `menu-type`). Create one through
+    `POST /categories` with that type, such as "Main menu" or "Footer".
+    `GET /menus/categories` lists them, for anyone with `menu.view`.
+  - **Items** nest up to five levels, within one navigation. Each has a
+    title and description (translated), an icon name, a link and an
+    optional picture. A link must be `http(s)://`, a path (`/about`), an
+    anchor (`#contact`), `mailto:` or `tel:`; `javascript:` and other
+    schemes are refused.
+  - **The tree.** `GET /menus/tree?menu_category_id=...` returns a whole
+    navigation. `POST /menus/{id}/reorder` sets the order of an item and
+    its siblings, and `PUT /menus/{id}/parent` moves a branch.
+  - **What is refused.** Deleting an item that has children, and deleting
+    a navigation, or moving it to another type, while live items are
+    filed under it. A restore waits for the navigation and the parent.
+  - **Pictures** work as for categories: `PUT /menus/{id}/image` chooses
+    a library image, `POST` uploads one, `DELETE` removes it.
 - **The website** reads these without signing in:
   - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
     `/public/category-types/{slug}`: active categories of active types only;
-  - `/public/galleries` and `/public/galleries/{slug}`: active galleries only.
+  - `/public/galleries` and `/public/galleries/{slug}`: active galleries only;
+  - `/public/menus/{category_slug}`: an active navigation's tree. An
+    inactive item is left out with everything under it.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

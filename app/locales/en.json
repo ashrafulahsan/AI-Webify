@@ -46,7 +46,9 @@
     "category_custom_field": "Custom field",
     "media_file": "Media file",
     "gallery": "Gallery",
-    "gallery_item": "File in the gallery"
+    "gallery_item": "File in the gallery",
+    "menu": "Menu item",
+    "menu_category": "Menu"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -102,7 +104,8 @@
     "permission_code_invalid": "Permission codes are lowercase 'resource.action', for example 'user.view'.",
     "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}.",
     "ids_repeated": "An id is listed more than once.",
-    "title_blank": "The title cannot be blank."
+    "title_blank": "The title cannot be blank.",
+    "link_not_allowed": "A link must start with http://, https://, /, #, mailto: or tel:."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -349,6 +352,17 @@
       "item_removed": "Took {file} out of the gallery {gallery}.",
       "deleted": "Deleted the gallery {gallery}.",
       "restored": "Restored the gallery {gallery}."
+    },
+    "menus": {
+      "created": "Created the menu item {menu} in {category}.",
+      "updated": "Updated the menu item {menu} ({fields}).",
+      "reordered": "Reordered the menu items around {menu}.",
+      "moved": "Moved the menu item {menu} under {parent}.",
+      "moved_to_top": "Moved the menu item {menu} to the top level.",
+      "image_set": "Changed the image of the menu item {menu}.",
+      "image_removed": "Removed the image of the menu item {menu}.",
+      "deleted": "Deleted the menu item {menu}.",
+      "restored": "Restored the menu item {menu}."
     }
   },
   "labels": {
@@ -371,7 +385,8 @@
       "activity_log": "activity logs",
       "category": "categories",
       "media": "media",
-      "gallery": "galleries"
+      "gallery": "galleries",
+      "menu": "menus"
     },
     "permission_group": {
       "user": "Users",
@@ -381,7 +396,8 @@
       "activity_log": "Activity logs",
       "category": "Categories",
       "media": "Media",
-      "gallery": "Galleries"
+      "gallery": "Galleries",
+      "menu": "Menus"
     },
     "permission": {
       "user": {
@@ -495,6 +511,20 @@
         "delete": {
           "description": "Delete and restore galleries."
         }
+      },
+      "menu": {
+        "view": {
+          "description": "See the menus and their items."
+        },
+        "create": {
+          "description": "Add menu items."
+        },
+        "update": {
+          "description": "Edit, move and reorder menu items, and their images."
+        },
+        "delete": {
+          "description": "Delete and restore menu items."
+        }
       }
     },
     "role": {
@@ -564,7 +594,8 @@
       "system": "System",
       "categories": "Categories",
       "media": "Media",
-      "galleries": "Galleries"
+      "galleries": "Galleries",
+      "menus": "Menus"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -636,9 +667,14 @@
       "category_image": "Category image",
       "category_field": "Category image field",
       "gallery_item": "Gallery file",
-      "gallery_cover": "Gallery cover"
+      "gallery_cover": "Gallery cover",
+      "menu_image": "Menu item image"
     },
     "gallery_status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "menu_status": {
       "active": "Active",
       "inactive": "Inactive"
     }
@@ -720,7 +756,9 @@
     "reorder_mismatch": "List every category under the same parent exactly once, this one included.",
     "has_children": "'{category}' still has {count} subcategory(ies). Delete or move them first.",
     "restore_type_first": "The category type '{type}' is deleted. Restore it first.",
-    "restore_parent_first": "The parent category '{parent}' is deleted. Restore it first."
+    "restore_parent_first": "The parent category '{parent}' is deleted. Restore it first.",
+    "has_menu_items": "'{category}' still has {count} menu item(s) filed under it. Delete or move them first.",
+    "type_move_menu_items": "Menu items are filed under this category, and would be left without a menu. Move them first."
   },
   "galleries": {
     "fetched": "Galleries fetched.",
@@ -731,5 +769,35 @@
     "deleted": "Gallery deleted.",
     "restored": "Gallery restored.",
     "too_many": "A gallery can hold at most {max} files."
+  },
+  "menus": {
+    "fetched": "Menu items fetched.",
+    "fetched_one": "Menu item fetched.",
+    "created": "Menu item created.",
+    "updated": "Menu item updated.",
+    "deleted": "Menu item deleted.",
+    "restored": "Menu item restored.",
+    "tree_fetched": "Menu fetched.",
+    "categories_fetched": "Menus fetched.",
+    "children_fetched": "Child menu items fetched.",
+    "ancestors_fetched": "Parent menu items fetched.",
+    "reordered": "Menu items reordered.",
+    "moved": "Menu item moved.",
+    "image_updated": "Menu item image updated.",
+    "image_removed": "Menu item image removed.",
+    "taxonomy_missing": "The '{slug}' category type, which holds the menus, is missing. Restore it before managing menus.",
+    "unknown_category": "There is no menu category {id}.",
+    "not_a_menu_category": "'{category}' is not a menu: a menu item's category must come from the '{type}' category type.",
+    "category_inactive": "The menu '{category}' is inactive and takes no new items.",
+    "unknown_parent": "There is no parent menu item {id}.",
+    "parent_other_menu": "A menu item's parent must belong to the same menu.",
+    "own_parent": "A menu item cannot be its own parent.",
+    "parent_is_descendant": "'{parent}' sits under '{menu}', so it cannot also be its parent.",
+    "too_deep": "Menu items may be nested {max} levels deep at most, and this would make {depth}.",
+    "category_move_children": "This menu item has child items, which would be left in the old menu. Move them first.",
+    "reorder_mismatch": "List every menu item under the same parent exactly once, this one included.",
+    "has_children": "'{menu}' still has {count} child item(s). Delete or move them first.",
+    "restore_category_first": "The menu '{category}' is deleted. Restore it first.",
+    "restore_parent_first": "The parent menu item '{parent}' is deleted. Restore it first."
   }
 }
