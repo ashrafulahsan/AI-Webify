@@ -28,6 +28,13 @@ known-third-party = ["alembic"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+addopts = ["--strict-markers", "--strict-config"]
+# Applied from each test's directory by tests/conftest.py.
+markers = [
+    "unit: no database, no running app (tests/unit)",
+    "integration: the real API against a migrated test database (tests/integration)",
+    "run_last: runs after the rest of its layer",
+]
 asyncio_mode = "auto"
 # One event loop for the whole session: the engine's connection pool caches
 # connections bound to the loop that opened them, so a per-test loop hands
@@ -38,4 +45,22 @@ filterwarnings = [
     # sitecustomize.py picks the selector event loop psycopg needs on Windows;
     # Python 3.14 deprecates the policy API it uses, harmlessly for now.
     "ignore::DeprecationWarning:sitecustomize",
+    # FastAPI's TestClient still wraps httpx; Starlette now prefers httpx2,
+    # which FastAPI does not support yet.
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+# Measured at 87% (lines and branches) when the test system was set up.
+# Raise it as coverage grows; never lower it to make a change pass.
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
 ]

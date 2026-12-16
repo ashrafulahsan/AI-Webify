@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.modules.auth.services import password_reset
 from app.modules.users.models.user import User
-from tests.conftest import (
+from tests.integration.support import (
     ADMIN,
     API,
     CUSTOMER,
@@ -341,3 +341,157 @@ def test_profile_changes_are_saved(
     assert response.status_code == 200
     assert response.json()["data"]["last_name"] == "Renamed"
     assert response.json()["data"]["language"] == "bn"
+
+
+# -- Extended profile ---------------------------------------------------
+
+
+def test_your_own_details_are_created_on_first_edit(
+    client: TestClient, customer_session: dict
+) -> None:
+    headers = bearer(customer_session["access_token"])
+
+    empty = client.get(f"{API}/auth/my-details", headers=headers)
+    assert empty.status_code == 200
+    assert empty.json()["data"] is None
+
+    saved = client.patch(
+        f"{API}/auth/my-details",
+        json={"city": "Dhaka", "years_of_experience": 4},
+        headers=headers,
+    )
+    assert saved.status_code == 200
+    assert saved.json()["data"]["city"] == "Dhaka"
+
+    read = client.get(f"{API}/auth/my-details", headers=headers).json()["data"]
+    assert (read["city"], read["years_of_experience"]) == ("Dhaka", 4)
+
+
+def test_your_own_details_cannot_set_what_an_admin_sets(
+    client: TestClient, customer_session: dict
+) -> None:
+    response = client.patch(
+        f"{API}/auth/my-details",
+        json={"notes": "promote me", "city": "Sylhet"},
+        headers=bearer(customer_session["access_token"]),
+    )
+
+    # Ignored, not refused: the rest of the edit still applies.
+    assert response.status_code == 200
+    assert response.json()["data"]["city"] == "Sylhet"
+    assert response.json()["data"]["notes"] is None
+
+
+# -- Devices --------------------------------------------------------------
+
+
+def _sign_in_on(client: TestClient, email: str, device: str) -> dict:
+    response = client.post(
+        f"{API}/auth/login",
+        json={"identifier": email, "password": PASSWORD},
+        headers={"X-Device-Id": device},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["tokens"]
+
+
+def _refreshes(client: TestClient, tokens: dict) -> bool:
+    response = client.post(
+        f"{API}/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+    )
+    return response.status_code == 200
+
+
+def test_a_device_is_signed_out_then_forgotten(client: TestClient) -> None:
+    email = unique_email("devices")
+    register(client, email)
+    phone = _sign_in_on(client, email, "phone-1")
+    laptop = _sign_in_on(client, email, "laptop-1")
+    headers = bearer(laptop["access_token"]) | {"X-Device-Id": "laptop-1"}
+
+    listed = client.get(f"{API}/auth/devices", headers=headers).json()["data"]
+    # Most recently used first: after this laptop, the phone.
+    phone_id = next(d["id"] for d in listed["devices"] if not d["is_current"])
+
+    signed_out = client.post(f"{API}/auth/devices/{phone_id}/logout", headers=headers)
+    assert signed_out.status_code == 200
+    assert signed_out.json()["data"]["sessions_ended"] == 1
+    assert not _refreshes(client, phone)
+    assert _refreshes(client, laptop)
+
+    removed = client.delete(f"{API}/auth/devices/{phone_id}", headers=headers)
+    assert removed.status_code == 200
+    remaining = client.get(f"{API}/auth/devices", headers=headers).json()["data"]
+    assert phone_id not in {device["id"] for device in remaining["devices"]}
+
+
+def test_someone_elses_device_is_not_found(
+    client: TestClient, customer_session: dict, auth_headers
+) -> None:
+    admin_devices = client.get(
+        f"{API}/auth/devices", headers=auth_headers(ADMIN)
+    ).json()["data"]["devices"]
+
+    response = client.post(
+        f"{API}/auth/devices/{admin_devices[0]['id']}/logout",
+        headers=bearer(customer_session["access_token"]),
+    )
+
+    assert response.status_code == 404
+
+
+def test_clearing_devices_ends_every_session(client: TestClient) -> None:
+    email = unique_email("devices")
+    register(client, email)
+    first = _sign_in_on(client, email, "tablet-1")
+    second = _sign_in_on(client, email, "tablet-2")
+
+    cleared = client.delete(
+        f"{API}/auth/devices", headers=bearer(first["access_token"])
+    )
+
+    assert cleared.status_code == 200
+    assert cleared.json()["data"]["devices_removed"] == 3
+    assert not _refreshes(client, first)
+    assert not _refreshes(client, second)
+
+
+def test_signing_out_everywhere_ends_every_session(client: TestClient) -> None:
+    email = unique_email("everywhere")
+    registered = register(client, email).json()["data"]["tokens"]
+    other = _sign_in_on(client, email, "kiosk-1")
+
+    response = client.post(
+        f"{API}/auth/logout-all", headers=bearer(registered["access_token"])
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["sessions_ended"] == 2
+    assert not _refreshes(client, registered)
+    assert not _refreshes(client, other)
+
+
+# -- Reset links ----------------------------------------------------------
+
+
+def test_a_reset_link_is_checked_before_it_is_used(
+    client: TestClient, customer_session: dict, outbox: CapturingSender
+) -> None:
+    email = customer_session["email"]
+    client.post(f"{API}/auth/forgot-password", json={"identifier": email})
+    (message,) = outbox.sent
+    token = client.post(
+        f"{API}/auth/forgot-password/verify-otp",
+        json={"identifier": email, "otp": message["otp"]},
+    ).json()["data"]["reset_token"]
+
+    valid = client.post(f"{API}/auth/reset-password/verify", json={"token": token})
+    unknown = client.post(
+        f"{API}/auth/reset-password/verify", json={"token": "no-such-token"}
+    )
+
+    assert valid.status_code == unknown.status_code == 200
+    status = valid.json()["data"]
+    assert status["valid"] is True
+    assert status["masked_identifier"] != email  # partly hidden
+    assert unknown.json()["data"] == {"valid": False, "masked_identifier": None}

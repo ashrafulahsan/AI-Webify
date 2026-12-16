@@ -57,7 +57,7 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
   keys.
 - **Enums.** Add `labels.<enum>.<value>` for any enum shown to users.
 
-`tests/test_locales.py` lists anything missing.
+`tests/unit/test_locales.py` lists anything missing.
 
 ## 4. Activity log
 
@@ -78,12 +78,29 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
   are created and granted only to super-admin.
 - **Check.** Run `upgrade head`, then `alembic check`.
 
-## 6. Tests (`tests/test_<name>.py`)
+## 6. Tests
 
-- **Coverage.** Test the happy path, a 403 for a role without the
-  permission, validation errors, and responses in Bengali (`?lang=bn`).
-- **Test data.** Prefix it with `qa-` so it can be told apart and removed.
-  Clean it up in fixtures.
+Write them with the code, not after it.
+
+- **Unit tests (`tests/unit/test_<name>_*.py`).** Cover the module's rules
+  without a database:
+  - service rules, with a fake repository (`AsyncMock`) as in
+    `tests/unit/test_role_service.py`;
+  - validators and pure helpers, called directly.
+
+  Build models with `tests/unit/factories.py`. Check refusals with
+  `helpers.raises_message(SomeException, "module.key")`.
+- **Integration tests (`tests/integration/test_<name>.py`).** For every
+  endpoint, test:
+  - the success path;
+  - a 403 for a role without the permission;
+  - a validation error;
+  - a response in Bengali (`?lang=bn`).
+
+  `test_endpoint_coverage.py` fails the full run for any endpoint that no
+  test called successfully.
+- **Test data.** Give it a `qa-` (or `qa_`) prefix so it can be told apart
+  and removed. Clean it up in fixtures.
 
 ## 7. Done when these pass
 
@@ -91,7 +108,10 @@ The files are nested JSON: `a.b.c` is `{"a": {"b": {"c": ...}}}`.
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m black --check .
 .venv\Scripts\python -m alembic check
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pytest --cov
 ```
+
+In Claude Code, the Stop hook runs the suite on its own when the turn ends,
+and blocks while it fails.
 
 Update the README's database table and layout sections.

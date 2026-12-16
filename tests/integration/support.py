@@ -1,0 +1,81 @@
+"""Constants and helpers for integration tests.
+
+Imported by tests directly (`from tests.integration.support import ...`);
+the fixtures that use them live in `conftest.py`.
+"""
+
+import uuid
+from dataclasses import dataclass
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from httpx import Response
+
+from scripts.seed.users import DEFAULT_PASSWORD
+
+#: pytest's exit status when PostgreSQL cannot be reached, so tooling (the
+#: Claude Code test gate) can tell "the database is down" from "a test failed".
+DATABASE_UNAVAILABLE_EXIT = 10
+
+API = "/api/v1"
+PASSWORD = DEFAULT_PASSWORD
+
+#: The seeded demo accounts, by what the tests use them for.
+SUPER_ADMIN = "superadmin@webify.example.com"
+ADMIN = "admin@webify.example.com"
+SUPPORT = "support@webify.example.com"
+EDITOR = "editor@webify.example.com"
+CUSTOMER = "customer@webify.example.com"
+SUSPENDED = "suspended@webify.example.com"
+
+TEST_EMAIL_DOMAIN = "tests.webify.example.com"
+
+
+def unique_email(prefix: str = "user") -> str:
+    """An address no other test, or earlier run, has used."""
+    return f"{prefix}.{uuid.uuid4().hex[:10]}@{TEST_EMAIL_DOMAIN}"
+
+
+def sign_in(client: TestClient, identifier: str, password: str = PASSWORD) -> str:
+    """An access token for `identifier`, or a failed assertion saying why."""
+    response = client.post(
+        f"{API}/auth/login", json={"identifier": identifier, "password": password}
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["data"]["tokens"]["access_token"]
+
+
+def bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+# -- Endpoint coverage ----------------------------------------------------
+
+#: `(method, path, status)` of every request the session's client made.
+RECORDED_CALLS: list[tuple[str, str, int]] = []
+
+
+class RecordingClient(TestClient):
+    """The test client, noting every request it makes and how it was answered."""
+
+    def request(self, method: str, url: Any, *args: Any, **kwargs: Any) -> Response:
+        response = super().request(method, url, *args, **kwargs)
+        RECORDED_CALLS.append(
+            (method.upper(), response.request.url.path, response.status_code)
+        )
+        return response
+
+
+@dataclass
+class RunState:
+    """What the session knows about itself, for the endpoint coverage check."""
+
+    #: Every integration test file was collected, and nothing deselected.
+    full_run: bool = False
+    deselected: bool = False
+    #: An integration test failed - coverage is not judged on a red run.
+    failed: bool = False
+
+
+RUN_STATE = pytest.StashKey[RunState]()

@@ -99,7 +99,7 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   while the `description` column stays readable in SQL.
 
 To add a message, put the key in both locale files and use it. The tests in
-`tests/test_locales.py` fail when code uses a key the files lack, when a
+`tests/unit/test_locales.py` fail when code uses a key the files lack, when a
 language is missing a key, or when a placeholder is never given a value.
 
 ## Project layout
@@ -120,12 +120,14 @@ app/
 alembic/         migrations: five schema revisions, one data revision
 scripts/seed/    python -m scripts.seed
 tests/
+  unit/          rules in isolation, no database
+  integration/   the real API against webifydb_test
 ```
 
 Each module has `models/`, `repositories/` (queries, flush only), `services/`
 (business rules, commit), `schemas/`, `routers/`, and `permissions.py`. Every
 route declares its access - a permission code, `public()` or `own_account()` -
-and `tests/test_permissions.py` fails on one that does not.
+and `tests/unit/test_route_access.py` fails on one that does not.
 
 ## Database
 
@@ -151,12 +153,31 @@ read the result, and `python -m alembic check` to confirm nothing is left.
 ## Tests
 
 ```powershell
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m pytest              # everything, about 2.5 minutes
+.venv\Scripts\python -m pytest tests/unit   # no database, about 10 seconds
+.venv\Scripts\python -m pytest --cov        # with coverage of app/
 ```
 
-The suite migrates and seeds its own database, `webifydb_test`, created on
-first run; set `TEST_POSTGRES_DB` to use another (one per parallel run). It
-refuses to run against `webifydb`.
+- **`tests/unit`** tests rules in isolation: policy, validation, i18n,
+  locale files and migration scripts. Any database connection is refused.
+- **`tests/integration`** calls the real API. The suite migrates and seeds
+  its own database, `webifydb_test`, which it creates on the first run. Set
+  `TEST_POSTGRES_DB` to use another (one per parallel run). It refuses to run
+  against `webifydb`.
+- **Endpoint gate.** A full integration run ends with
+  `test_endpoint_coverage.py`, which fails if any endpoint never got a
+  successful response from a test.
+- **Coverage floor.** `pytest --cov` fails below the `fail_under` set in
+  `pyproject.toml`.
+
+Git hooks run the checks automatically once installed:
+
+```powershell
+.venv\Scripts\python -m pre_commit install
+```
+
+- **On commit:** file hygiene, ruff, black and the unit tests.
+- **On push:** the whole suite with coverage.
 
 ## Windows notes
 

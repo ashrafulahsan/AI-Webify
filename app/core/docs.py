@@ -10,7 +10,7 @@ The plugin has to be JavaScript, which is why this cannot be done through
 `swagger_ui_parameters` - those are serialised as JSON, and a function does not
 survive that. FastAPI's own page is generated and the plugin spliced into it,
 rather than keeping a copy of the template, so its defaults keep tracking the
-installed FastAPI version. `tests/test_health.py` checks the splice landed.
+installed FastAPI version. `tests/integration/test_health.py` checks the splice landed.
 """
 
 import json

@@ -22,14 +22,17 @@ Control sometimes blocks the `.exe` launchers in `.venv\Scripts`, but rarely
 .venv\Scripts\python -m alembic revision --autogenerate -m "create sites table"
 .venv\Scripts\python -m alembic check                 # "No new upgrade operations detected"
 .venv\Scripts\python -m scripts.seed                  # --list, --only <name>, --skip users
-.venv\Scripts\python -m pytest                        # whole suite, about 1 minute
-.venv\Scripts\python -m pytest tests/test_roles.py::test_a_role_name_must_be_unique -x
+.venv\Scripts\python -m pytest                        # whole suite, unit then integration, about 2.5 minutes
+.venv\Scripts\python -m pytest tests/unit             # no database, about 10 seconds
+.venv\Scripts\python -m pytest tests/integration/test_roles.py::test_a_role_name_must_be_unique -x
+.venv\Scripts\python -m pytest --cov                  # with coverage; fails under the floor in pyproject.toml
 .venv\Scripts\python -m ruff check . --fix
 .venv\Scripts\python -m black .
 ```
 
 Work is done when `ruff check .`, `black --check .`, `alembic check` and
-`pytest` all pass.
+`pytest --cov` all pass. A new feature is not done without its tests (see
+Tests).
 
 - **Never start the server with plain `uvicorn app.main:app` (no `--reload`)
   on Windows.** It uses the Proactor event loop, which psycopg's async mode
@@ -89,7 +92,7 @@ app/api/v1/router.py   mounts each module's router
   `bn.json`, with the same placeholders, and keep the key a string literal.
   The files are nested JSON: the key `a.b.c` is stored as
   `{"a": {"b": {"c": ...}}}`.
-  `tests/test_locales.py` reads the code with `ast` and fails when a literal
+  `tests/unit/test_locales.py` reads the code with `ast` and fails when a literal
   key is missing, when a language lacks a key, or when a placeholder never
   gets a value. A key built at runtime escapes these checks.
 - **Changing existing text.** At startup and in `python -m scripts.seed`,
@@ -126,9 +129,10 @@ app/api/v1/router.py   mounts each module's router
   - `own_account()`.
 
   A route without one is logged at startup and fails
-  `tests/test_permissions.py`.
+  `tests/unit/test_route_access.py`.
 - **Permission codes are `resource.action`.** At startup every code a route
-  uses is written to `permissions` and granted to super-admin only. Granting
+  uses is written to `permissions` and granted to super-admin only, and so
+  is a permission created through `POST /permissions`. Granting
   it to another existing role is the administrator's decision, or the job of
   a new data migration. The seed fills grants only for roles that hold none
   yet.
@@ -172,13 +176,47 @@ The log is append-only.
 
 ## Tests
 
-- **One client and one event loop per session.** `tests/conftest.py`
-  provides `client`, `sign_in`, `bearer`, `auth_headers`, `session`, the
-  demo-account constants (`SUPER_ADMIN`, `ADMIN`, `SUPPORT`, `EDITOR`,
-  `CUSTOMER`, `SUSPENDED`), `PASSWORD` and `unique_email()`.
+There are two layers, one folder each. `tests/conftest.py` marks every test
+with its layer (`-m unit`, `-m integration`), runs unit tests first, and
+refuses a test file outside both folders.
+
+- **Unit tests (`tests/unit`)** need no database and no server.
+  `tests/unit/conftest.py` blocks every psycopg connection, so a test that
+  reaches the database fails with a message saying so. Use them for rules
+  that live in a function or class: rank policy, validation, i18n, activity
+  snapshots, permission constants, the route-access audit, locale files and
+  migration scripts.
+  - `factories.py` builds unsaved `User`, `Role` and `Permission` objects,
+    with relationships set in memory.
+  - `helpers.raises_message` asserts an exception's message key.
+  - The `translations` fixture sets catalog entries for one test.
+  - Services are tested with fake repositories (`AsyncMock`), as in
+    `test_role_service.py`.
+- **Integration tests (`tests/integration`)** call the real API through
+  `TestClient` against `webifydb_test`.
+  - `support.py` holds the demo-account constants (`SUPER_ADMIN`, `ADMIN`,
+    `SUPPORT`, `EDITOR`, `CUSTOMER`, `SUSPENDED`), `PASSWORD`,
+    `unique_email()`, `sign_in` and `bearer`.
+  - `conftest.py` provides `client`, `auth_headers` and `session`. One client
+    and one event loop serve the whole session.
+  - If Postgres is unreachable, the run stops with exit code 10 and a message.
+- **Every endpoint needs a passing test.** `test_endpoint_coverage.py` runs
+  last. On a full integration run it fails for every OpenAPI operation that
+  no test got a successful (below 400) response from. It is skipped when
+  only some tests run or another test failed. A route that really cannot be
+  called in tests goes in its `EXEMPT` dict with the reason.
+- **What a new feature needs:**
+  - unit tests for its rules;
+  - for each endpoint, integration tests for the success path, a 403 for a
+    role without the permission, a validation error, and a `?lang=bn`
+    response.
+- **Coverage.** `pytest --cov` measures `app/` with branches and fails under
+  `fail_under` in `pyproject.toml`, which was 85% when 87% was measured.
+  Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
   - roles start with `qa-role-` or `qa-grants-`;
+  - permission codes start with `qa_`;
   - translation keys go in the `qa.` namespace;
   - accounts use `unique_email()`.
 
@@ -187,10 +225,36 @@ The log is append-only.
 
 ## Claude Code setup
 
-- **Shared settings.** `.claude/settings.json` allows the commands above,
-  denies reading `.env`, and runs `.claude/hooks/format_python.py` after
-  every Edit or Write. The hook applies `ruff --fix` and `black` to the
-  edited `.py` file and reports lint it could not fix.
+- **Shared settings.** `.claude/settings.json` allows the commands above
+  and denies reading `.env`. Its hooks start Python through
+  `scripts/venv-python.sh`, which finds the venv on Windows and elsewhere.
+- **After every Edit or Write**, `.claude/hooks/format_python.py` applies
+  `ruff --fix` and `black` to the edited `.py` file and reports lint it could
+  not fix.
+- **When Claude stops**, `.claude/hooks/test_gate.py` runs the tests.
+  - **When it runs.** Only if Claude touched this project during the turn
+    and the files the tests depend on (`app`, `tests`, `alembic`, `scripts`,
+    `requirements`, the config files) changed since the last run.
+  - **What it runs.** The whole suite: unit tests first, then integration.
+  - **On failure** it blocks Claude from stopping and hands over the
+    output, at most three times per turn.
+  - **When it only warns.** If Postgres is down or the run times out.
+  - **State.** The last result is kept in `.claude/state/` (gitignored), so
+    an unchanged tree is not tested twice.
+  - **Turning it off.** Set `WEBIFY_TEST_GATE=off` under `env` in
+    `.claude/settings.local.json`.
+- **Sessions in the parent folder.** Claude Code reads `.claude/settings.json`
+  only from the folder a session starts in. Sessions usually start in the
+  parent folder `api_admin_web_prototype`. Its `.claude/settings.json`, which
+  is outside this repository, runs the same hooks for anything under
+  `webify_apis/`. Change both files when changing a hook.
+- **Git hooks** (pre-commit; run `.venv\Scripts\python -m pre_commit install`
+  once per clone).
+  - A commit runs the file-hygiene checks, ruff, black and the unit tests.
+  - A push runs the whole suite with coverage.
+  - Every hook is a `local` hook that runs from the venv with `python -m`:
+    Smart App Control blocks the `.exe` launchers that pre-commit installs
+    for remote hook repositories.
 - **Skill.** `.claude/skills/new-module` is the checklist for adding a
   feature module.
 - **Personal files.** Put personal notes in `CLAUDE.local.md` and personal

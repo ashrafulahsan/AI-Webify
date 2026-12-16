@@ -148,6 +148,10 @@ class PermissionService:
             description=Message("activity.permissions.created", code=permission.code),
             new_values=snapshot(permission),
         )
+        # Super Admin holds every permission. Without this a new one would be
+        # held by no one until the next start, and no one may grant what they
+        # do not hold.
+        await self._grant_to_super_admin([permission])
         await self.session.commit()
         self.labels.publish()
         return permission
@@ -196,7 +200,9 @@ class PermissionService:
 
         System permissions are refused, and so is any permission still granted
         to a role - removing it would silently strip access rather than making
-        the administrator revoke it deliberately.
+        the administrator revoke it deliberately. Super Admin's grant is not
+        counted: it holds every permission automatically, no one can revoke
+        from it, and the grant goes with the permission.
         """
         permission = await self.repository.get_or_raise(permission_id)
 
@@ -205,7 +211,10 @@ class PermissionService:
                 Message("permissions.system_undeletable", code=permission.code)
             )
 
-        holders = await self.repository.count_roles_holding(permission.id)
+        super_admin = await self.roles.get_by_slug(SystemRole.SUPER_ADMIN)
+        holders = await self.repository.count_roles_holding(
+            permission.id, excluding=super_admin.id if super_admin else None
+        )
         if holders:
             raise ConflictException(
                 Message(
@@ -658,22 +667,35 @@ class PermissionService:
         created = await self.seed_system_permissions(route_codes)
         narrowed = await self.narrow_grants_to_allowed_scopes()
 
+        granted = await self._grant_to_super_admin(
+            await self.repository.list(sort_by="code"), module=ActivityModule.SYSTEM
+        )
+        if granted:
+            await self.session.commit()
+            logger.info("Granted %d new permissions to super-admin", granted)
+        return {"created": created, "granted": granted, "narrowed": narrowed}
+
+    async def _grant_to_super_admin(
+        self,
+        permissions: list[Permission],
+        *,
+        module: ActivityModule | None = None,
+    ) -> int:
+        """Grant Super Admin whichever of `permissions` it lacks. No commit.
+
+        Each at the widest scope it allows: everything, except the
+        self-service codes, which are the caller's own for Super Admin as for
+        anyone.
+        """
         super_admin = await self.roles.get_by_slug(SystemRole.SUPER_ADMIN)
         if super_admin is None:
-            return {"created": created, "granted": 0, "narrowed": narrowed}
+            return 0
 
         held = await self.repository.codes_for_role(super_admin.id)
-        missing = [
-            permission
-            for permission in await self.repository.list(sort_by="code")
-            if permission.code not in held
-        ]
+        missing = [p for p in permissions if p.code not in held]
         if not missing:
-            return {"created": created, "granted": 0, "narrowed": narrowed}
+            return 0
 
-        # Each at the widest scope it allows: everything, except the
-        # self-service codes, which are the caller's own for Super Admin as
-        # for anyone.
         await self.repository.grant(
             super_admin.id,
             [p.id for p in missing],
@@ -689,12 +711,9 @@ class PermissionService:
                 role=role_label(super_admin),
             ),
             new_values={"granted": sorted(p.code for p in missing)},
-            module=ActivityModule.SYSTEM,
+            module=module,
         )
-        await self.session.commit()
-
-        logger.info("Granted %d new permissions to super-admin", len(missing))
-        return {"created": created, "granted": len(missing), "narrowed": narrowed}
+        return len(missing)
 
     async def narrow_grants_to_allowed_scopes(self) -> int:
         """Narrow stored grants wider than their permission allows. Idempotent.

@@ -1,20 +1,74 @@
+# Install once per clone:  .venv\Scripts\python -m pre_commit install
+#
+# On commit: file hygiene, ruff, black and the unit tests (seconds).
+# On push:   the whole suite with coverage, against the test database.
+#
+# Every hook runs from the project's venv (scripts/venv-python.sh) with
+# `python -m`, so versions match requirements/constraints.txt - the same ones
+# Claude Code's format hook and CLAUDE.md use - and nothing is downloaded.
+# This is also why there is no remote `repo:` here: pre-commit would install
+# remote hooks as .exe launchers in an environment of its own, and Smart App
+# Control blocks those on Windows.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+  - repo: local
     hooks:
       - id: trailing-whitespace
+        name: trim trailing whitespace
+        language: system
+        entry: sh scripts/venv-python.sh -m pre_commit_hooks.trailing_whitespace_fixer
+        types: [text]
+
       - id: end-of-file-fixer
+        name: fix end of files
+        language: system
+        entry: sh scripts/venv-python.sh -m pre_commit_hooks.end_of_file_fixer
+        types: [text]
+
       - id: check-yaml
+        name: check yaml
+        language: system
+        entry: sh scripts/venv-python.sh -m pre_commit_hooks.check_yaml
+        types: [yaml]
+
       - id: check-toml
+        name: check toml
+        language: system
+        entry: sh scripts/venv-python.sh -m pre_commit_hooks.check_toml
+        types: [toml]
+
       - id: check-added-large-files
+        name: check for added large files
+        language: system
+        entry: sh scripts/venv-python.sh -m pre_commit_hooks.check_added_large_files
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.0
-    hooks:
       - id: ruff
-        args: [--fix]
+        name: ruff
+        language: system
+        entry: sh scripts/venv-python.sh -m ruff check --fix --force-exclude
+        types: [python]
+        require_serial: true
 
-  - repo: https://github.com/psf/black
-    rev: 25.9.0
-    hooks:
       - id: black
+        name: black
+        language: system
+        entry: sh scripts/venv-python.sh -m black --quiet
+        types: [python]
+        require_serial: true
+
+      - id: unit-tests
+        name: unit tests
+        language: system
+        entry: sh scripts/venv-python.sh -m pytest tests/unit -q -p no:cacheprovider
+        files: ^(app|tests|alembic|scripts|requirements)/|^(pyproject\.toml|alembic\.ini|sitecustomize\.py)$
+        pass_filenames: false
+
+      - id: full-test-suite
+        name: full test suite with coverage
+        language: system
+        entry: sh scripts/venv-python.sh -m pytest -q -p no:cacheprovider --cov
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

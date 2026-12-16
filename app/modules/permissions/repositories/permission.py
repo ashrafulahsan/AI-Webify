@@ -189,11 +189,19 @@ class PermissionRepository(BaseRepository[Permission]):
         await self.session.flush()
         return result.rowcount
 
-    async def count_roles_holding(self, permission_id: uuid.UUID) -> int:
-        """How many roles grant this permission, checked before deleting it."""
-        result = await self.session.execute(
+    async def count_roles_holding(
+        self, permission_id: uuid.UUID, *, excluding: uuid.UUID | None = None
+    ) -> int:
+        """How many roles grant this permission, checked before deleting it.
+
+        `excluding` leaves one role out of the count.
+        """
+        statement = (
             select(func.count())
             .select_from(role_permissions)
             .where(role_permissions.c.permission_id == permission_id)
         )
+        if excluding is not None:
+            statement = statement.where(role_permissions.c.role_id != excluding)
+        result = await self.session.execute(statement)
         return int(result.scalar_one())

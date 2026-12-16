@@ -1,0 +1,85 @@
+"""Every route declares who may call it - checked from the routers alone.
+
+A route with no access declaration would be reachable by anyone signed in;
+these read the mounted routers, so a new endpoint is checked the moment it
+is added, with no database and no request.
+"""
+
+from app.api.v1.router import api_router
+from app.modules.permissions.constants import all_permission_codes
+from app.shared.access.audit import audit, collect, endpoint_catalogue
+from app.shared.access.markers import RoutePolicy
+
+API = "/api/v1"
+
+
+# -- Declared -----------------------------------------------------------
+
+
+def test_every_route_declares_its_access() -> None:
+    """A new route needs a catalogue permission, or a deliberate marker."""
+    problems = audit(api_router, set(all_permission_codes()), API)
+
+    assert problems == [], "\n".join(problems)
+
+
+def test_only_sign_in_health_translations_and_own_data_are_exempt() -> None:
+    exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
+
+    for record in collect(api_router, API):
+        if record.policies <= exempt:
+            assert record.path.startswith(
+                (
+                    f"{API}/auth",
+                    f"{API}/health",
+                    f"{API}/translations",
+                    f"{API}/my-activity-logs",
+                )
+            ), f"{record.label} is exempt from permissions; should it be?"
+
+
+def test_admin_routes_name_their_permission() -> None:
+    by_key = {(r.method, r.path): r for r in collect(api_router, API)}
+
+    assert by_key["GET", f"{API}/users"].codes == {"user.view"}
+    assert by_key["PUT", f"{API}/users/{{user_id}}/roles"].codes == {"role.assign"}
+    assert by_key["PATCH", f"{API}/translations/entries/{{translation_id}}"].codes == {
+        "translation.update"
+    }
+    assert by_key["GET", f"{API}/activity-logs"].codes == {"activity_log.view"}
+
+
+# -- Catalogue ----------------------------------------------------------
+
+
+def test_the_catalogue_lists_every_documented_operation() -> None:
+    """The roles screen's endpoint list and the OpenAPI schema agree."""
+    from app.main import app
+
+    documented = {
+        (method.upper(), path)
+        for path, methods in app.openapi()["paths"].items()
+        for method in methods
+        if path.startswith(API)
+    }
+    catalogued = {
+        (entry.method, entry.path) for entry in endpoint_catalogue(api_router, API)
+    }
+
+    assert documented == catalogued
+
+
+def test_every_code_a_route_needs_is_a_system_permission() -> None:
+    """A guard naming a code nobody can be granted locks everyone out."""
+    known = set(all_permission_codes())
+
+    for entry in endpoint_catalogue(api_router, API):
+        assert set(entry.codes) <= known, f"{entry.method} {entry.path}: {entry.codes}"
+
+
+def test_permission_routes_need_a_code_and_open_routes_none() -> None:
+    for entry in endpoint_catalogue(api_router, API):
+        if entry.access in {RoutePolicy.PERMISSION, RoutePolicy.SELF_SERVICE}:
+            assert entry.codes, f"{entry.method} {entry.path} names no permission"
+        else:
+            assert not entry.codes, f"{entry.method} {entry.path}"

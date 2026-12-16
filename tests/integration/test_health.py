@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from tests.conftest import API
+from tests.integration.support import API
 
 
 def test_root_names_the_api(client: TestClient) -> None:

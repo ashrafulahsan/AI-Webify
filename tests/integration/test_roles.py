@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.conftest import ADMIN, API, CUSTOMER, SUPER_ADMIN
+from tests.integration.support import ADMIN, API, CUSTOMER, SUPER_ADMIN
 
 Headers = Callable[[str], dict[str, str]]
 
@@ -157,3 +157,21 @@ def test_a_customer_cannot_see_roles(client: TestClient, auth_headers: Headers) 
 
     assert response.status_code == 403
     assert response.json()["message"] == "This action needs the 'role.view' permission."
+
+
+def test_staff_see_roles_most_privileged_first(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    response = client.get(
+        f"{API}/roles", params={"is_system": True}, headers=auth_headers(ADMIN)
+    )
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Roles fetched."
+    assert [role["slug"] for role in response.json()["data"]["items"]] == [
+        "super-admin",
+        "admin",
+        "support",
+        "content-editor",
+        "customer",
+    ]

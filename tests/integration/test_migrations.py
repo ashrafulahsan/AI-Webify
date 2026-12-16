@@ -1,47 +1,12 @@
-"""Guardrails for the Alembic setup, and what the migrations leave behind."""
+"""What the migrations leave behind in a real database."""
 
-from pathlib import Path
-
-import pytest
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
-from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import BASE_DIR, settings
+from app.core.config import settings
 from app.core.database import Base
-
-ALEMBIC_INI = BASE_DIR / "alembic.ini"
-
-
-@pytest.fixture(scope="module")
-def script_directory() -> ScriptDirectory:
-    return ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
-
-
-def test_alembic_ini_carries_no_credentials() -> None:
-    """The URL comes from `.env`; a DSN here would leak into version control."""
-    for line in ALEMBIC_INI.read_text(encoding="utf-8").splitlines():
-        assert not line.strip().startswith("sqlalchemy.url")
-
-
-def test_migrations_have_exactly_one_head(script_directory: ScriptDirectory) -> None:
-    assert len(script_directory.get_heads()) == 1
-
-
-def test_every_revision_is_reversible(script_directory: ScriptDirectory) -> None:
-    for revision in script_directory.walk_revisions():
-        source = Path(revision.path).read_text(encoding="utf-8")
-        assert "def downgrade()" in source, f"{revision.revision} has no downgrade()"
-
-
-def test_revision_filenames_are_date_prefixed(
-    script_directory: ScriptDirectory,
-) -> None:
-    for revision in script_directory.walk_revisions():
-        assert Path(revision.path).name[:4].isdigit()
 
 
 def test_the_models_match_the_migrated_schema(database: None) -> None:

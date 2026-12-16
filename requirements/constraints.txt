@@ -20,6 +20,7 @@ certifi==2026.7.22
 cfgv==3.5.0
 click==8.4.2
 colorama==0.4.6
+coverage==7.18.0
 distlib==0.4.3
 dnspython==2.8.0
 email-validator==2.3.0
@@ -43,6 +44,7 @@ pathspec==1.1.1
 platformdirs==4.11.3
 pluggy==1.6.0
 pre_commit==4.6.2
+pre_commit_hooks==6.0.0
 psycopg==3.3.4
 psycopg-binary==3.3.4
 pydantic==2.13.4
@@ -52,10 +54,12 @@ Pygments==2.20.0
 PyJWT==2.13.0
 pytest==9.1.1
 pytest-asyncio==1.4.0
+pytest-cov==7.1.0
 python-discovery==1.5.2
 python-dotenv==1.2.2
 pytokens==0.4.1
 PyYAML==6.0.3
+ruamel.yaml==0.19.1
 ruff==0.16.3
 SQLAlchemy==2.0.52
 starlette==1.6.0

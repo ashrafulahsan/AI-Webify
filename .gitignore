@@ -32,3 +32,6 @@ Thumbs.db
 # Claude Code - personal, not shared (shared config is CLAUDE.md and .claude/settings.json)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Claude Code hook state (test gate)
+.claude/state/

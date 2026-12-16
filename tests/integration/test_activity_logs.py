@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.conftest import (
+from tests.integration.support import (
     ADMIN,
     API,
     CUSTOMER,
@@ -127,3 +127,31 @@ def test_the_full_log_is_for_staff(client: TestClient, auth_headers: Headers) ->
     assert response.json()["message"] == (
         "This action needs the 'activity_log.view' permission."
     )
+
+
+def test_a_record_s_history_is_read_back_newest_first(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    headers = auth_headers(ADMIN)
+    created = client.post(
+        f"{API}/users",
+        json={"first_name": "Quinn", "email": unique_email(), "password": PASSWORD},
+        headers=headers,
+    )
+    user_id = created.json()["data"]["id"]
+    client.patch(
+        f"{API}/users/{user_id}", json={"first_name": "Rowan"}, headers=headers
+    )
+
+    history = client.get(f"{API}/activity-logs/history/User/{user_id}", headers=headers)
+    assert history.status_code == 200
+    assert history.json()["message"] == "History fetched."
+    entries = history.json()["data"]
+    assert entries[0]["action"] == "update"
+    assert "create" in {item["action"] for item in entries}
+
+    entry = client.get(f"{API}/activity-logs/{entries[0]['id']}", headers=headers)
+    assert entry.status_code == 200
+    assert entry.json()["message"] == "Entry fetched."
+    assert entry.json()["data"]["old_values"] == {"first_name": "Quinn"}
+    assert entry.json()["data"]["new_values"] == {"first_name": "Rowan"}

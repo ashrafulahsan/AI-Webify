@@ -41,9 +41,33 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "p=\"$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe\"; [ -x \"$p\" ] || p=\"$CLAUDE_PROJECT_DIR/.venv/bin/python\"; \"$p\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/format_python.py\" 2>/dev/null || true",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/venv-python.sh\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/format_python.py\" 2>/dev/null || true",
             "timeout": 60,
             "statusMessage": "Formatting with ruff and black"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/venv-python.sh\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/test_gate.py\" mark 2>/dev/null || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/venv-python.sh\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/test_gate.py\" check 2>/dev/null || true",
+            "timeout": 900,
+            "statusMessage": "Running the Webify tests"
           }
         ]
       }

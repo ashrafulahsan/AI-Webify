@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.catalog import catalog
-from tests.conftest import ADMIN, API, EDITOR, SUPPORT
+from tests.integration.support import ADMIN, API, EDITOR, SUPPORT
 
 Headers = Callable[[str], dict[str, str]]
 
@@ -188,3 +188,22 @@ def test_support_reads_but_does_not_edit(
     assert response.json()["message"] == (
         "This action needs the 'translation.update' permission."
     )
+
+
+def test_namespaces_are_public(client: TestClient) -> None:
+    response = client.get(f"{API}/translations/namespaces", params={"language": "en"})
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Namespaces fetched."
+    assert {"activity", "labels", "users"} <= set(response.json()["data"])
+
+
+def test_one_entry_is_read_by_id(client: TestClient, auth_headers: Headers) -> None:
+    headers = auth_headers(ADMIN)
+    wanted = entry(client, headers, "users.fetched", "en")
+
+    response = client.get(f"{API}/translations/entries/{wanted['id']}", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Translation fetched."
+    assert response.json()["data"]["key"] == "users.fetched"
