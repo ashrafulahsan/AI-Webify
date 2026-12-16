@@ -102,6 +102,8 @@ class ActivityModule(StrEnum):
     PERMISSIONS = "permissions"
     TRANSLATIONS = "translations"
     CATEGORIES = "categories"
+    MEDIA = "media"
+    GALLERIES = "galleries"
     SYSTEM = "system"
 
 

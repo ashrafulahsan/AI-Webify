@@ -12,6 +12,8 @@ scopes, unless `PERMISSION_SCOPES` narrows them for that code.
 """
 
 from app.modules.activity_logs.models.activity_log import ActivityLog
+from app.modules.media.models.media_file import MediaFile
+from app.modules.media.scopes import MEDIA_SCOPE
 from app.modules.permissions.constants import (
     DATA_SCOPE_RANK,
     PERMISSION_SCOPES,
@@ -35,6 +37,9 @@ SCOPED_MODELS: list[tuple[type, str, ScopeRule]] = [
     (UserIdentity, "user", OwnerScope(UserIdentity.user_id)),
     # -- Platform ------------------------------------------------------
     (ActivityLog, "activity_log", OwnerScope(ActivityLog.user_id)),
+    # -- Content -------------------------------------------------------
+    # A library file is its uploader's own.
+    (MediaFile, "media", MEDIA_SCOPE),
 ]
 
 #: Every scope, narrowest first.

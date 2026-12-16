@@ -26,10 +26,6 @@ CATEGORY_NAME_MAX_LENGTH = 150
 #: a translation key may have.
 CATEGORY_SLUG_MAX_LENGTH = 180
 
-#: A stored image URL: `/media/categories/<uuid>.webp` on local storage, or a
-#: storage service's absolute URL.
-CATEGORY_IMAGE_MAX_LENGTH = 500
-
 CATEGORY_STATUS_MAX_LENGTH = 20
 
 #: How deep a tree may go, counting a top-level category as level 1. Deep

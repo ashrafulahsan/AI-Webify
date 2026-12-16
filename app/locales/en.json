@@ -43,7 +43,10 @@
     "activity_log": "Activity log entry",
     "category": "Category",
     "category_type": "Category type",
-    "category_custom_field": "Custom field"
+    "category_custom_field": "Custom field",
+    "media_file": "Media file",
+    "gallery": "Gallery",
+    "gallery_item": "File in the gallery"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -98,8 +101,8 @@
     "translations_empty": "There is nothing to import.",
     "permission_code_invalid": "Permission codes are lowercase 'resource.action', for example 'user.view'.",
     "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}.",
-    "image_url_invalid": "An image must be a link starting with http://, https:// or /.",
-    "ids_repeated": "An id is listed more than once."
+    "ids_repeated": "An id is listed more than once.",
+    "title_blank": "The title cannot be blank."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -330,6 +333,22 @@
       "image_removed": "Removed the image of the category {category}.",
       "deleted": "Deleted the category {category}.",
       "restored": "Restored the category {category}."
+    },
+    "media": {
+      "uploaded": "Uploaded {file} to the media library.",
+      "updated": "Updated the media file {file} ({fields}).",
+      "trashed": "Moved the media file {file} to the trash.",
+      "restored": "Restored the media file {file} from the trash.",
+      "purged": "Deleted the media file {file} for good."
+    },
+    "galleries": {
+      "created": "Created the gallery {gallery}.",
+      "updated": "Updated the gallery {gallery} ({fields}).",
+      "items_replaced": "Changed the files of the gallery {gallery}.",
+      "items_added": "Added {count} files to the gallery {gallery}.",
+      "item_removed": "Took {file} out of the gallery {gallery}.",
+      "deleted": "Deleted the gallery {gallery}.",
+      "restored": "Restored the gallery {gallery}."
     }
   },
   "labels": {
@@ -350,7 +369,9 @@
       "permission": "permissions",
       "translation": "translations",
       "activity_log": "activity logs",
-      "category": "categories"
+      "category": "categories",
+      "media": "media",
+      "gallery": "galleries"
     },
     "permission_group": {
       "user": "Users",
@@ -358,7 +379,9 @@
       "permission": "Permissions",
       "translation": "Translations",
       "activity_log": "Activity logs",
-      "category": "Categories"
+      "category": "Categories",
+      "media": "Media",
+      "gallery": "Galleries"
     },
     "permission": {
       "user": {
@@ -444,6 +467,34 @@
         "delete": {
           "description": "Delete and restore category types and categories."
         }
+      },
+      "media": {
+        "view": {
+          "description": "See the media library and where each file is used, and choose its files for categories and galleries."
+        },
+        "create": {
+          "description": "Upload files to the media library, there or from a category's form."
+        },
+        "update": {
+          "description": "Edit the title, alternative text and caption of media files."
+        },
+        "delete": {
+          "description": "Move media files to the trash, restore them and delete them for good."
+        }
+      },
+      "gallery": {
+        "view": {
+          "description": "See galleries and their files."
+        },
+        "create": {
+          "description": "Create galleries."
+        },
+        "update": {
+          "description": "Edit galleries, and choose, order and remove their files."
+        },
+        "delete": {
+          "description": "Delete and restore galleries."
+        }
       }
     },
     "role": {
@@ -511,7 +562,9 @@
       "permissions": "Permissions",
       "translations": "Translations",
       "system": "System",
-      "categories": "Categories"
+      "categories": "Categories",
+      "media": "Media",
+      "galleries": "Galleries"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -573,15 +626,44 @@
       "checkbox": "Multiple choice (checkbox)",
       "select": "Single choice (list)",
       "image": "Image"
+    },
+    "media_type": {
+      "image": "Image",
+      "document": "Document",
+      "video": "Video"
+    },
+    "media_usage": {
+      "category_image": "Category image",
+      "category_field": "Category image field",
+      "gallery_item": "Gallery file",
+      "gallery_cover": "Gallery cover"
+    },
+    "gallery_status": {
+      "active": "Active",
+      "inactive": "Inactive"
     }
   },
   "media": {
     "no_file_name": "The uploaded file has no name.",
-    "type_not_allowed": "'{extension}' is not an accepted image type. Allowed: {allowed}.",
-    "too_large": "The image is larger than the {limit} MB limit.",
+    "type_not_accepted": "'{extension}' is not a file type accepted here. Allowed: {allowed}.",
+    "file_too_large": "The file is larger than the {limit} MB limit for its kind ({type}).",
     "empty": "The uploaded file is empty.",
-    "not_an_image": "The file's contents are not a {extension} image.",
-    "key_not_permitted": "That storage location is not permitted."
+    "key_not_permitted": "That storage location is not permitted.",
+    "contents_mismatch": "The file's contents are not those of a {extension} file.",
+    "batch_file_refused": "{file}: {reason}",
+    "unknown": "There is no file {id} in the media library that you can use.",
+    "wrong_type": "'{file}' cannot be used here: it is of the kind {type}, and this needs {expected}.",
+    "in_use": "'{file}' is still used in {count} place(s). Check where it is used and remove it from there first.",
+    "not_in_trash": "Move '{file}' to the trash before deleting it for good.",
+    "fetched": "Media files fetched.",
+    "fetched_one": "Media file fetched.",
+    "uploaded": "File uploaded.",
+    "batch_uploaded": "{count} files uploaded.",
+    "updated": "Media file updated.",
+    "deleted": "Moved to the trash.",
+    "restored": "Restored from the trash.",
+    "purged": "Deleted for good.",
+    "usage_fetched": "Where the file is used, fetched."
   },
   "custom_fields": {
     "key_unusable": "'{value}' has nothing in it that can be used as a field key. Use letters or numbers.",
@@ -625,7 +707,6 @@
     "moved": "Category moved.",
     "fields_fetched": "Custom fields fetched.",
     "fields_updated": "Custom fields saved.",
-    "image_uploaded": "Image uploaded.",
     "image_updated": "Category image updated.",
     "image_removed": "Category image removed.",
     "unknown_type": "There is no category type {id}.",
@@ -639,5 +720,15 @@
     "has_children": "'{category}' still has {count} subcategory(ies). Delete or move them first.",
     "restore_type_first": "The category type '{type}' is deleted. Restore it first.",
     "restore_parent_first": "The parent category '{parent}' is deleted. Restore it first."
+  },
+  "galleries": {
+    "fetched": "Galleries fetched.",
+    "fetched_one": "Gallery fetched.",
+    "created": "Gallery created.",
+    "updated": "Gallery updated.",
+    "items_updated": "Gallery files saved.",
+    "deleted": "Gallery deleted.",
+    "restored": "Gallery restored.",
+    "too_many": "A gallery can hold at most {max} files."
   }
 }

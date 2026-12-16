@@ -1,3 +1,1 @@
-from app.modules.media.services.image_upload import ImageUploadService
-
-__all__ = ["ImageUploadService"]
+"""Uploading to the library, managing its files, and choosing them for use."""

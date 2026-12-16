@@ -25,6 +25,8 @@ from app.modules.activity_logs.models.activity_log import (
 )
 from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
 from app.modules.categories.constants import CategoryStatus
+from app.modules.galleries.constants import GalleryStatus
+from app.modules.media.constants import MediaType, MediaUsageKind
 from app.modules.permissions.constants import (
     SYSTEM_PERMISSIONS,
     DataScope,
@@ -125,9 +127,14 @@ def _dynamic_keys() -> list[str]:
         "labels.identifier_type.phone",
         *(f"labels.category_status.{s}" for s in CategoryStatus),
         *(field_type_label_key(t) for t in FieldType),
+        *(f"labels.media_type.{t}" for t in MediaType),
+        *(f"labels.media_usage.{k}" for k in MediaUsageKind),
+        *(f"labels.gallery_status.{s}" for s in GalleryStatus),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
+        "resources.media_file",
+        "resources.gallery",
         *_ERROR_CODE_TO_KEY.values(),
         *(cls.message_key for cls in _app_exceptions()),
     ]

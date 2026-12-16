@@ -16,6 +16,8 @@ from tests.integration.support import (
     CUSTOMER,
     EDITOR,
     SUPPORT,
+    qa_file,
+    remove_test_media,
 )
 
 Headers = Callable[[str], dict[str, str]]
@@ -27,7 +29,7 @@ GIF = b"GIF89a" + b"\x00" * 64
 
 @pytest.fixture(autouse=True)
 async def cleanup(session: AsyncSession) -> AsyncIterator[None]:
-    """Remove the types and categories this module made, and their labels.
+    """Remove the types, categories and files this module made, and their labels.
 
     Every type's slug starts `qa-type-` and every category's `qa-cat-`.
     Parents are cut loose first: a parent pointer refuses to dangle.
@@ -50,6 +52,7 @@ async def cleanup(session: AsyncSession) -> AsyncIterator[None]:
         )
     )
     await session.commit()
+    await remove_test_media(session)
 
 
 def tag() -> str:
@@ -73,6 +76,18 @@ def make_category(client: TestClient, headers: dict, type_id: str, **extra) -> d
 def stored_file(url: str) -> Path:
     """Where the local backend keeps the file behind a `/media/...` URL."""
     return settings.upload_dir / url.removeprefix("/media/")
+
+
+def upload_to_library(
+    client: TestClient, headers: dict, name: str = "banner.png", content=PNG
+) -> dict:
+    response = client.post(
+        f"{API}/media",
+        files={"file": (qa_file(name), content, "application/octet-stream")},
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
 
 
 # -- Category types -------------------------------------------------------
@@ -748,7 +763,7 @@ def test_a_category_with_children_cannot_be_deleted(
 # -- Images ---------------------------------------------------------------
 
 
-def test_a_category_image_is_uploaded_replaced_and_removed(
+def test_a_category_image_is_uploaded_into_the_library(
     client: TestClient, auth_headers: Headers
 ) -> None:
     headers = auth_headers(ADMIN)
@@ -757,15 +772,20 @@ def test_a_category_image_is_uploaded_replaced_and_removed(
 
     first = client.post(
         f"{API}/categories/{category['id']}/image",
-        files={"file": ("cover.png", PNG, "image/png")},
+        files={"file": (qa_file("cover.png"), PNG, "image/png")},
         headers=headers,
     )
     assert first.status_code == 200, first.text
-    first_url = first.json()["data"]["image"]
-    assert first_url.startswith("/media/categories/")
+    data = first.json()["data"]
+    first_url = data["image"]
+    assert first_url.startswith("/media/library/")
     assert first_url.endswith(".png")
+    assert data["image_media"]["url"] == first_url
     assert stored_file(first_url).read_bytes() == PNG
 
+    # It is a library file like any other, and served from `/media`.
+    in_library = client.get(f"{API}/media/{data['image_media_id']}", headers=headers)
+    assert in_library.status_code == 200
     served = client.get(first_url)
     assert served.status_code == 200
     assert served.content == PNG
@@ -773,119 +793,163 @@ def test_a_category_image_is_uploaded_replaced_and_removed(
 
     second = client.post(
         f"{API}/categories/{category['id']}/image",
-        files={"file": ("cover.gif", GIF, "image/gif")},
+        files={"file": (qa_file("cover.gif"), GIF, "image/gif")},
         headers=headers,
     )
     second_url = second.json()["data"]["image"]
     assert second_url != first_url
-    assert not stored_file(first_url).exists()
+    # The picture it replaced stays in the library, now unused.
+    assert stored_file(first_url).exists()
+    usage = client.get(f"{API}/media/{data['image_media_id']}/usage", headers=headers)
+    assert usage.json()["data"] == []
 
     removed = client.delete(f"{API}/categories/{category['id']}/image", headers=headers)
     assert removed.status_code == 200
     assert removed.json()["data"]["image"] is None
-    assert not stored_file(second_url).exists()
+    assert removed.json()["data"]["image_media_id"] is None
+    assert stored_file(second_url).exists()
 
 
 @pytest.mark.parametrize(
-    ("filename", "content", "key"),
+    ("filename", "content"),
     [
-        ("logo.svg", b"<svg></svg>", "type_not_allowed"),
-        ("page.png", b"<html><script></script></html>", "not_an_image"),
-        ("empty.png", b"", "empty"),
-        ("", PNG, "no_file_name"),
+        ("logo.svg", b"<svg></svg>"),
+        ("page.png", b"<html><script></script></html>"),
+        ("empty.png", b""),
+        ("notes.pdf", b"%PDF-1.7\n"),
+        ("", PNG),
     ],
 )
-def test_only_real_images_are_accepted(
+def test_only_real_images_become_a_category_image(
     client: TestClient,
     auth_headers: Headers,
     filename: str,
     content: bytes,
-    key: str,
 ) -> None:
+    headers = auth_headers(ADMIN)
+    category_type = make_type(client, headers)
+    category = make_category(client, headers, category_type["id"])
+
     response = client.post(
-        f"{API}/categories/images",
-        files={"file": (filename, content, "image/png")},
-        headers=auth_headers(ADMIN),
+        f"{API}/categories/{category['id']}/image",
+        files={"file": (qa_file(filename) if filename else "", content, "image/png")},
+        headers=headers,
     )
 
     assert response.status_code == 422, response.text
 
 
-def test_an_upload_too_large_is_refused(
+def test_an_image_too_large_is_refused(
     client: TestClient, auth_headers: Headers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(settings, "max_upload_size_mb", 0)
+    headers = auth_headers(ADMIN)
+    category_type = make_type(client, headers)
+    category = make_category(client, headers, category_type["id"])
+    monkeypatch.setattr(settings, "max_image_size_mb", 0)
 
     response = client.post(
-        f"{API}/categories/images?lang=bn",
-        files={"file": ("big.png", PNG, "image/png")},
-        headers=auth_headers(ADMIN),
+        f"{API}/categories/{category['id']}/image",
+        params={"lang": "bn"},
+        files={"file": (qa_file("big.png"), PNG, "image/png")},
+        headers=headers,
     )
 
     assert response.status_code == 422
-    assert "MB" in response.json()["message"]
+    assert "MB সীমার" in response.json()["message"]
 
 
-def test_an_uploaded_image_serves_a_new_category_and_its_fields(
+def test_uploading_a_category_image_takes_media_create(
+    client: TestClient, auth_headers: Headers
+) -> None:
+    category_type = make_type(client, auth_headers(ADMIN))
+    category = make_category(client, auth_headers(ADMIN), category_type["id"])
+
+    for account in (SUPPORT, CUSTOMER):
+        response = client.post(
+            f"{API}/categories/{category['id']}/image",
+            files={"file": (qa_file("cover.png"), PNG, "image/png")},
+            headers=auth_headers(account),
+        )
+        assert response.status_code == 403, account
+
+    editor = client.post(
+        f"{API}/categories/{category['id']}/image",
+        files={"file": (qa_file("cover.png"), PNG, "image/png")},
+        headers=auth_headers(EDITOR),
+    )
+    assert editor.status_code == 200, editor.text
+
+
+def test_a_library_image_serves_a_category_and_its_fields(
     client: TestClient, auth_headers: Headers
 ) -> None:
     headers = auth_headers(ADMIN)
     category_type = make_type(client, headers)
-
-    upload = client.post(
-        f"{API}/categories/images",
-        files={"file": ("banner.png", PNG, "image/png")},
-        headers=headers,
-    )
-    assert upload.status_code == 201, upload.text
-    url = upload.json()["data"]["url"]
+    media = upload_to_library(client, headers)
 
     category = make_category(
         client,
         headers,
         category_type["id"],
-        image=url,
-        custom_fields=[{"field_name": "Banner", "field_type": "image", "value": url}],
+        image_media_id=media["id"],
+        custom_fields=[
+            {"field_name": "Banner", "field_type": "image", "value": media["url"]}
+        ],
     )
-    assert category["image"] == url
+    assert category["image"] == media["url"]
+    assert category["image_media"]["id"] == media["id"]
 
-    # The field lets go of the file, but the category's own image still
-    # shows it, so it stays.
-    client.put(
-        f"{API}/categories/{category['id']}/custom-fields",
-        json={"custom_fields": []},
-        headers=headers,
+    usage = client.get(f"{API}/media/{media['id']}/usage", headers=headers)
+    assert sorted(use["kind"] for use in usage.json()["data"]) == [
+        "category_field",
+        "category_image",
+    ]
+    assert {use["record_id"] for use in usage.json()["data"]} == {category["id"]}
+
+    # The website sees the picture, without the library's bookkeeping.
+    public = client.get(
+        f"{API}/public/categories",
+        params={"type": category_type["slug"]},
     )
-    assert stored_file(url).exists()
+    (shown,) = public.json()["data"]["items"]
+    assert shown["image"] == media["url"]
+    assert "created_by" not in shown["image_media"]
 
-    # Cleared through a partial update, nothing refers to it any more.
     cleared = client.patch(
-        f"{API}/categories/{category['id']}", json={"image": None}, headers=headers
+        f"{API}/categories/{category['id']}",
+        json={"image_media_id": None, "custom_fields": []},
+        headers=headers,
     )
     assert cleared.status_code == 200
     assert cleared.json()["data"]["image"] is None
-    assert not stored_file(url).exists()
+    usage = client.get(f"{API}/media/{media['id']}/usage", headers=headers)
+    assert usage.json()["data"] == []
 
 
-def test_an_image_url_must_be_a_safe_link(
+def test_a_category_image_must_be_a_library_picture(
     client: TestClient, auth_headers: Headers
 ) -> None:
     headers = auth_headers(ADMIN)
     category_type = make_type(client, headers)
+    document = upload_to_library(client, headers, "notes.pdf", b"%PDF-1.7\n")
+    payload = {"name": f"QA Cat {tag()}", "category_type_id": category_type["id"]}
 
-    response = client.post(
-        f"{API}/categories?lang=bn",
-        json={
-            "name": "QA Cat",
-            "category_type_id": category_type["id"],
-            "image": "javascript:alert(1)",
-        },
+    unknown = client.post(
+        f"{API}/categories",
+        params={"lang": "bn"},
+        json=payload | {"image_media_id": str(uuid.uuid4())},
         headers=headers,
     )
+    assert unknown.status_code == 400
+    assert "মিডিয়া লাইব্রেরিতে" in unknown.json()["message"]
 
-    assert response.status_code == 422
-    assert response.json()["errors"][0]["field"] == "body.image"
-    assert "লিংক" in response.json()["errors"][0]["message"]
+    wrong_kind = client.post(
+        f"{API}/categories",
+        json=payload | {"image_media_id": document["id"]},
+        headers=headers,
+    )
+    assert wrong_kind.status_code == 400
+    assert "Image" in wrong_kind.json()["message"]
 
 
 # -- Public reads ---------------------------------------------------------

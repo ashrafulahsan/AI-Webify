@@ -57,9 +57,19 @@ def test_admin_routes_name_their_permission() -> None:
         "category.view",
         "category.delete",
     }
-    assert by_key["POST", f"{API}/categories/images"].codes == {
+    # Uploading a category's picture adds it to the media library too.
+    assert by_key["POST", f"{API}/categories/{{category_id}}/image"].codes == {
         "category.view",
         "category.update",
+        "media.create",
+    }
+    assert by_key["DELETE", f"{API}/media/{{media_id}}"].codes == {
+        "media.view",
+        "media.delete",
+    }
+    assert by_key["PUT", f"{API}/galleries/{{gallery_id}}/items"].codes == {
+        "gallery.view",
+        "gallery.update",
     }
 
 

@@ -1,7 +1,9 @@
-"""Category endpoints: the tree, its custom fields and its images.
+"""Category endpoints: the tree, its custom fields and its picture.
 
 Every route needs `category.view`; writes need their own code as well - see
-[permissions.py](../permissions.py). Fixed paths (`/tree`, `/by-slug/...`)
+[permissions.py](../permissions.py). A picture comes from the media library:
+chosen there (`image_media_id`, which needs `media.view`) or uploaded into it
+from here (which needs `media.create`). Fixed paths (`/tree`, `/by-slug/...`)
 are declared before `/{category_id}`, which would otherwise claim them.
 """
 
@@ -29,10 +31,10 @@ from app.modules.categories.schemas.category import (
     CategoryReorder,
     CategorySummary,
     CategoryUpdate,
-    ImageUploadRead,
 )
 from app.modules.categories.services.category import CategoryService
 from app.modules.media.dependencies import StorageDep
+from app.modules.media.permissions import can_create as can_upload_media
 from app.shared.custom_fields.schemas import CustomFieldRead
 from app.shared.schemas.pagination import Page
 from app.shared.schemas.response import (
@@ -58,7 +60,7 @@ FeaturedFilter = Annotated[
 ]
 ImageFile = Annotated[
     UploadFile,
-    File(description="A JPEG, PNG, WebP or GIF image, within the upload size limit."),
+    File(description="A JPEG, PNG, WebP or GIF image, within the image size limit."),
 ]
 
 LIST_DESCRIPTION = (
@@ -205,29 +207,6 @@ async def list_children_by_parent_slug(
     )
 
 
-@router.post(
-    "/images",
-    response_model=APIResponse[ImageUploadRead],
-    status_code=status.HTTP_201_CREATED,
-    summary="Upload an image",
-    description=(
-        "Stores an image and returns its URL, before any category is saved: "
-        "use it as a new category's `image`, or as the value of an `image` "
-        "custom field. To replace an existing category's picture in one "
-        "step, use `POST /categories/{category_id}/image`."
-    ),
-    dependencies=[can_update()],
-)
-async def upload_category_image(
-    db: DbSession, storage: StorageDep, file: ImageFile
-) -> APIResponse[ImageUploadRead]:
-    url = await CategoryService(db).upload_image(file, storage)
-
-    return created_response(
-        data=ImageUploadRead(url=url), message=Message("categories.image_uploaded")
-    )
-
-
 @router.get(
     "/{category_id}",
     response_model=APIResponse[CategoryRead],
@@ -304,19 +283,19 @@ async def list_custom_fields(
         "added; `[]` removes them all. Each value is checked against its "
         "type: a `number` must be a number, a `boolean` true or false, a "
         "`radio`, `select` or `checkbox` value one of the field's `options`, "
-        "an `image` or `url` a link starting with http://, https:// or /."
+        "an `image` or `url` a link starting with http://, https:// or /. "
+        "For an `image` field, use a library file's `url`."
     ),
     dependencies=[can_update()],
 )
 async def replace_custom_fields(
     db: DbSession,
     actor: CurrentUser,
-    storage: StorageDep,
     category_id: CategoryId,
     payload: CategoryCustomFieldsReplace,
 ) -> APIResponse[list[CustomFieldRead]]:
     fields = await CategoryService(db).replace_custom_fields(
-        category_id, payload.custom_fields, actor=actor, storage=storage
+        category_id, payload.custom_fields, actor=actor
     )
 
     return success_response(
@@ -330,10 +309,12 @@ async def replace_custom_fields(
     response_model=APIResponse[CategoryRead],
     summary="Upload a category's image",
     description=(
-        "Replaces the category's picture with the uploaded file. The old file "
-        "is removed once no category refers to it."
+        "Adds the uploaded image to the media library and makes it the "
+        "category's picture, in one step; needs `media.create` as well. The "
+        "picture it replaces stays in the library. To use an image already "
+        "there, send its id as `image_media_id` to `PATCH` instead."
     ),
-    dependencies=[can_update()],
+    dependencies=[can_update(), can_upload_media()],
 )
 async def set_category_image(
     db: DbSession,
@@ -356,12 +337,13 @@ async def set_category_image(
     "/{category_id}/image",
     response_model=APIResponse[CategoryRead],
     summary="Remove a category's image",
+    description="The file stays in the media library.",
     dependencies=[can_update()],
 )
 async def clear_category_image(
-    db: DbSession, actor: CurrentUser, storage: StorageDep, category_id: CategoryId
+    db: DbSession, actor: CurrentUser, category_id: CategoryId
 ) -> APIResponse[CategoryRead]:
-    category = await CategoryService(db).clear_image(category_id, storage, actor=actor)
+    category = await CategoryService(db).clear_image(category_id, actor=actor)
 
     return success_response(
         data=CategoryRead.model_validate(category),
@@ -378,8 +360,9 @@ async def clear_category_image(
         "The slug is derived from the name unless given; a repeated name "
         "gets `-1`, `-2`... A parent must be of the same type, and the tree "
         "may be at most five levels deep. `name` and `description` are "
-        "stored as the request language's wording. `custom_fields` follows "
-        "the rules of `PUT /categories/{category_id}/custom-fields`."
+        "stored as the request language's wording. `image_media_id` picks "
+        "the picture from the media library. `custom_fields` follows the "
+        "rules of `PUT /categories/{category_id}/custom-fields`."
     ),
     dependencies=[can_create()],
 )
@@ -403,20 +386,19 @@ async def create_category(
         "request language only. `parent_category_id: null` moves the "
         "category to the top level, and a new parent or type places it last "
         "among its new siblings. Changing the type is refused while the "
-        "category has children. `custom_fields`, when sent, replaces the set."
+        "category has children. `image_media_id` picks a picture from the "
+        "media library, `null` removes it. `custom_fields`, when sent, "
+        "replaces the set."
     ),
     dependencies=[can_update()],
 )
 async def update_category(
     db: DbSession,
     actor: CurrentUser,
-    storage: StorageDep,
     category_id: CategoryId,
     payload: CategoryUpdate,
 ) -> APIResponse[CategoryRead]:
-    category = await CategoryService(db).update(
-        category_id, payload, actor=actor, storage=storage
-    )
+    category = await CategoryService(db).update(category_id, payload, actor=actor)
 
     return success_response(
         data=CategoryRead.model_validate(category),

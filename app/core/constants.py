@@ -16,13 +16,6 @@ SLUG_MAX_LENGTH = 255
 # Uploads
 BYTES_PER_MB = 1024 * 1024
 
-#: Image types an upload may be, by extension. SVG is left out on purpose:
-#: it is a document that can carry script, and uploads are served from the
-#: API's own origin.
-ALLOWED_IMAGE_EXTENSIONS: frozenset[str] = frozenset(
-    {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-)
-
 # Internationalization
 LANGUAGE_QUERY_PARAM = "lang"
 ACCEPT_LANGUAGE_HEADER = "accept-language"

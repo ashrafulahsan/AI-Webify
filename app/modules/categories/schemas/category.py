@@ -15,7 +15,6 @@ from pydantic_core import PydanticCustomError
 
 from app.core.i18n import lookup_or
 from app.modules.categories.constants import (
-    CATEGORY_IMAGE_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
     CATEGORY_SLUG_MAX_LENGTH,
     MAX_CATEGORY_CUSTOM_FIELDS,
@@ -27,7 +26,8 @@ from app.modules.categories.schemas.category_type import (
     CategoryTypePublicSummary,
     CategoryTypeSummary,
 )
-from app.modules.categories.schemas.common import clean_image_url, clean_name
+from app.modules.categories.schemas.common import clean_name
+from app.modules.media.schemas.media_file import MediaBrief, MediaPublicRead
 from app.shared.custom_fields.schemas import (
     CustomFieldInput,
     CustomFieldRead,
@@ -41,8 +41,9 @@ CUSTOM_FIELDS_DESCRIPTION = (
     "updated, the rest are added. Omit it to leave the fields alone."
 )
 IMAGE_DESCRIPTION = (
-    "URL of the category's picture: what `POST /categories/{id}/image` "
-    "returned, or a link starting with http:// or https://."
+    "An image from the media library, by id: one you can see there with "
+    "`media.view`. To upload a new picture in one step instead, use "
+    "`POST /categories/{category_id}/image`."
 )
 
 
@@ -58,10 +59,8 @@ class CategoryCreate(BaseModel):
         min_length=1, max_length=CATEGORY_NAME_MAX_LENGTH, examples=["Web Design"]
     )
     description: str | None = None
-    image: str | None = Field(
-        default=None,
-        max_length=CATEGORY_IMAGE_MAX_LENGTH,
-        description=IMAGE_DESCRIPTION,
+    image_media_id: uuid.UUID | None = Field(
+        default=None, description=IMAGE_DESCRIPTION
     )
     category_type_id: uuid.UUID
     parent_category_id: uuid.UUID | None = None
@@ -89,18 +88,13 @@ class CategoryCreate(BaseModel):
     def _check_name(cls, value: str) -> str:
         return clean_name(value)
 
-    @field_validator("image")
-    @classmethod
-    def _check_image(cls, value: str | None) -> str | None:
-        return clean_image_url(value)
-
 
 class CategoryUpdate(BaseModel):
     """Partial update; omitted fields are left alone.
 
     `parent_category_id: null` moves the category to the top level, and
-    `image: null` removes its picture; leaving a field out keeps it as it
-    is. `name` and `description` change the wording in the request language
+    `image_media_id: null` removes its picture; leaving a field out keeps it
+    as it is. `name` and `description` change the wording in the request language
     only.
     """
 
@@ -108,10 +102,8 @@ class CategoryUpdate(BaseModel):
         default=None, min_length=1, max_length=CATEGORY_NAME_MAX_LENGTH
     )
     description: str | None = None
-    image: str | None = Field(
-        default=None,
-        max_length=CATEGORY_IMAGE_MAX_LENGTH,
-        description=IMAGE_DESCRIPTION,
+    image_media_id: uuid.UUID | None = Field(
+        default=None, description=IMAGE_DESCRIPTION
     )
     category_type_id: uuid.UUID | None = None
     parent_category_id: uuid.UUID | None = None
@@ -135,11 +127,6 @@ class CategoryUpdate(BaseModel):
     @classmethod
     def _check_name(cls, value: str | None) -> str | None:
         return clean_name(value) if value is not None else None
-
-    @field_validator("image")
-    @classmethod
-    def _check_image(cls, value: str | None) -> str | None:
-        return clean_image_url(value)
 
 
 class _LocalizedCategory(BaseModel):
@@ -174,7 +161,11 @@ class CategoryRead(_LocalizedCategory):
 
     id: uuid.UUID
     description: str | None
-    image: str | None
+    image: str | None = Field(description="The picture's URL, if it has one.")
+    image_media_id: uuid.UUID | None
+    image_media: MediaBrief | None = Field(
+        description="The picture's library file: title, alternative text, size."
+    )
     category_type_id: uuid.UUID
     category_type: CategoryTypeSummary
     parent_category_id: uuid.UUID | None
@@ -213,7 +204,10 @@ class CategoryPublicRead(_LocalizedCategory):
 
     id: uuid.UUID
     description: str | None
-    image: str | None
+    image: str | None = Field(description="The picture's URL, if it has one.")
+    image_media: MediaPublicRead | None = Field(
+        description="The picture with its alternative text and size."
+    )
     parent_category_id: uuid.UUID | None
     sort_order: int
     is_featured: bool
@@ -290,16 +284,6 @@ class CategoryCustomFieldsReplace(BaseModel):
         max_length=MAX_CATEGORY_CUSTOM_FIELDS,
         description="Replaces the set: fields left out are removed, fields "
         "with an `id` are updated, the rest are added. `[]` removes them all.",
-    )
-
-
-class ImageUploadRead(BaseModel):
-    """Where an uploaded image is stored."""
-
-    url: str = Field(
-        description="A backend-relative `/media/...` path on local storage. "
-        "Use it as the value of an `image` custom field, then save the "
-        "category."
     )
 
 

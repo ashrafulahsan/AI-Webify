@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from scripts.seed.users import DEFAULT_PASSWORD
 
@@ -48,6 +50,53 @@ def sign_in(client: TestClient, identifier: str, password: str = PASSWORD) -> st
 
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+# -- Test data in the media library and galleries -------------------------
+
+#: Every file a test uploads is named with this prefix, so its library row can
+#: be found and removed. The bytes go to the run's temporary `UPLOAD_DIR`,
+#: which `tests/conftest.py` deletes when the run ends.
+QA_FILE_PREFIX = "qa-"
+
+
+def qa_file(name: str) -> str:
+    """`logo.png` -> `qa-1a2b3c4d-logo.png`: a test upload's file name."""
+    return f"{QA_FILE_PREFIX}{uuid.uuid4().hex[:8]}-{name}"
+
+
+async def remove_test_galleries(session: AsyncSession) -> None:
+    """Delete the galleries tests made (slugs start `qa-gal-`) and their labels.
+
+    Their items go with them, through the foreign key.
+    """
+    await session.execute(text("DELETE FROM galleries WHERE slug LIKE 'qa-gal-%'"))
+    await session.execute(
+        text("DELETE FROM translations WHERE key LIKE 'labels.gallery.qa\\_gal\\_%'")
+    )
+    await session.commit()
+
+
+async def remove_test_media(session: AsyncSession) -> None:
+    """Delete the library rows of the files tests uploaded, and their labels.
+
+    Categories and galleries still pointing at one let go through their
+    foreign keys.
+    """
+    await session.execute(
+        text(
+            "DELETE FROM translations t USING media_files m "
+            "WHERE m.file_name LIKE :prefix "
+            "AND t.key LIKE 'labels.media\\_file.' "
+            "|| replace(m.id::text, '-', '') || '.%'"
+        ),
+        {"prefix": f"{QA_FILE_PREFIX}%"},
+    )
+    await session.execute(
+        text("DELETE FROM media_files WHERE file_name LIKE :prefix"),
+        {"prefix": f"{QA_FILE_PREFIX}%"},
+    )
+    await session.commit()
 
 
 # -- Endpoint coverage ----------------------------------------------------

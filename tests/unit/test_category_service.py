@@ -15,7 +15,7 @@ from pydantic import ValidationError
 
 from app.core.constants import Language
 from app.core.exceptions import BadRequestException, ConflictException
-from app.core.i18n import reset_language, set_current_language
+from app.core.i18n import Message, reset_language, set_current_language
 from app.modules.activity_logs.models.activity_log import ActivityAction
 from app.modules.categories.constants import (
     CATEGORY_SLUG_MAX_LENGTH,
@@ -24,7 +24,6 @@ from app.modules.categories.constants import (
     category_type_label_key,
 )
 from app.modules.categories.models.category import Category
-from app.modules.categories.models.category_custom_field import CategoryCustomField
 from app.modules.categories.models.category_type import CategoryType
 from app.modules.categories.schemas.category import (
     CategoryCreate,
@@ -33,11 +32,12 @@ from app.modules.categories.schemas.category import (
     CategoryUpdate,
 )
 from app.modules.categories.services.category import (
+    IMAGE_TYPES,
     CategoryService,
     build_tree,
-    images_of,
 )
 from app.modules.categories.services.category_type import CategoryTypeService
+from app.modules.media.models.media_file import MediaFile
 from app.modules.translations.constants import TRANSLATION_KEY_MAX_LENGTH
 from tests.unit.helpers import raises_message
 
@@ -86,6 +86,7 @@ def service() -> CategoryService:
     service.types = AsyncMock()
     service.activity = AsyncMock()
     service.labels = MagicMock(write=AsyncMock(), move_prefix=AsyncMock())
+    service.picker = AsyncMock()
     service.repository.descendant_levels.return_value = []
     service.repository.ancestors_of.return_value = []
     return service
@@ -262,36 +263,94 @@ async def test_a_category_waits_for_its_deleted_parent(service) -> None:
 # -- Images -----------------------------------------------------------------
 
 
-async def test_a_file_still_shown_somewhere_is_kept(service) -> None:
-    storage = MagicMock(key_from_url=lambda url: url.removeprefix("/media/"))
-    storage.delete = AsyncMock()
-    service.repository.image_in_use.side_effect = lambda url: url.endswith("kept.png")
-
-    await service._discard_images(
-        storage,
-        {
-            "/media/categories/kept.png",
-            "/media/categories/gone.png",
-            "/media/pages/other.png",
-        },
+async def test_a_new_categorys_image_is_picked_from_the_library(service) -> None:
+    service.types.get.return_value = make_type()
+    image_id, actor = uuid.uuid4(), object()
+    service.picker.pick_one.side_effect = BadRequestException(
+        Message("media.unknown", id=str(image_id))
     )
 
-    storage.delete.assert_awaited_once_with("categories/gone.png")
+    with raises_message(BadRequestException, "media.unknown"):
+        await service.create(
+            CategoryCreate(name="X", category_type_id=TYPE_ID, image_media_id=image_id),
+            actor=actor,
+        )
+
+    service.picker.pick_one.assert_awaited_once_with(
+        image_id, actor=actor, accept=IMAGE_TYPES
+    )
+    service.repository.create.assert_not_awaited()
 
 
-def test_a_categorys_images_include_its_fields() -> None:
-    category = make_category(
-        image="/media/categories/a.png",
-        custom_fields=[
-            CategoryCustomField(field_type="image", value="/media/categories/b.png"),
-            CategoryCustomField(field_type="text", value="/media/categories/c.png"),
-        ],
+async def test_the_image_a_category_already_has_is_not_picked_again(service) -> None:
+    image_id = uuid.uuid4()
+    category = make_category(image_media_id=image_id)
+    service.repository.get_or_raise.return_value = category
+    service.repository.update.side_effect = lambda row, **values: row
+
+    await service.update(category.id, CategoryUpdate(image_media_id=image_id))
+
+    service.picker.pick_one.assert_not_awaited()
+    service.activity.record.assert_not_awaited()
+
+
+async def test_a_new_image_on_an_existing_category_is_picked(service) -> None:
+    category = make_category(image_media_id=uuid.uuid4())
+    service.repository.get_or_raise.return_value = category
+    service.repository.update.side_effect = lambda row, **values: row
+    image_id = uuid.uuid4()
+
+    await service.update(category.id, CategoryUpdate(image_media_id=image_id))
+
+    service.picker.pick_one.assert_awaited_once_with(
+        image_id, actor=None, accept=IMAGE_TYPES
+    )
+    assert service.repository.update.await_args.kwargs["image_media_id"] == image_id
+
+
+async def test_clearing_a_missing_image_writes_nothing(service) -> None:
+    category = make_category(image_media_id=None)
+    service.repository.get_or_raise.return_value = category
+
+    assert await service.clear_image(category.id) is category
+
+    service.repository.update.assert_not_awaited()
+    service.session.commit.assert_not_awaited()
+
+
+async def test_a_restored_category_lets_go_of_a_trashed_image(service) -> None:
+    trashed = MediaFile(id=uuid.uuid4(), url="/media/x.png", deleted_at="yesterday")
+    category = make_category(image_media_id=trashed.id, image_media=trashed)
+    service.repository.get_or_raise.return_value = category
+    service.types.get.return_value = make_type()
+    service.repository.restore.side_effect = lambda row: row
+
+    await service.restore(category.id)
+
+    assert category.image_media_id is None
+
+
+async def test_a_failed_image_upload_removes_the_stored_file(
+    service, monkeypatch
+) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.repository.update.side_effect = RuntimeError("database down")
+    media = MagicMock(
+        add_upload=AsyncMock(return_value=MediaFile(id=uuid.uuid4())),
+        discard_pending=AsyncMock(),
+    )
+    monkeypatch.setattr(
+        "app.modules.categories.services.category.MediaService",
+        lambda session, storage: media,
     )
 
-    assert images_of(category) == {
-        "/media/categories/a.png",
-        "/media/categories/b.png",
-    }
+    with pytest.raises(RuntimeError):
+        await service.set_image(category.id, MagicMock(), MagicMock())
+
+    media.discard_pending.assert_awaited_once()
+    media.publish.assert_not_called()
+    service.session.commit.assert_not_awaited()
 
 
 # -- Tree -------------------------------------------------------------------
@@ -333,29 +392,6 @@ def test_label_keys_use_underscores_and_fit_the_key_column() -> None:
     assert len(category_type_label_key(longest, "description")) <= (
         TRANSLATION_KEY_MAX_LENGTH
     )
-
-
-@pytest.mark.parametrize(
-    ("image", "stored"),
-    [
-        (" /media/categories/a.png ", "/media/categories/a.png"),
-        ("https://cdn.example/a.png", "https://cdn.example/a.png"),
-        ("   ", None),
-        (None, None),
-    ],
-)
-def test_an_image_url_is_trimmed(image: str | None, stored: str | None) -> None:
-    payload = CategoryCreate(name="X", category_type_id=TYPE_ID, image=image)
-
-    assert payload.image == stored
-
-
-@pytest.mark.parametrize("image", ["javascript:alert(1)", "data:image/png;base64,x"])
-def test_an_unsafe_image_url_is_refused(image: str) -> None:
-    with pytest.raises(ValidationError) as caught:
-        CategoryCreate(name="X", category_type_id=TYPE_ID, image=image)
-
-    assert caught.value.errors()[0]["type"] == "image_url_invalid"
 
 
 def test_a_reorder_cannot_repeat_an_id() -> None:

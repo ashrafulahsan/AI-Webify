@@ -12,6 +12,8 @@ import uuid
 from collections.abc import Iterable, Mapping
 
 import app.main  # noqa: F401  - registers every model, so relationships resolve
+from app.modules.media.constants import MediaType
+from app.modules.media.models.media_file import MediaFile
 from app.modules.permissions.constants import DataScope, split_code
 from app.modules.permissions.models.permission import Permission
 from app.modules.permissions.models.role_permission import RolePermission
@@ -84,3 +86,20 @@ def make_user(
     )
     user.roles = list(roles)
     return user
+
+
+def make_media(**values) -> MediaFile:
+    """A library file: a PNG unless `media_type` and the rest say otherwise."""
+    media_id = values.pop("id", uuid.uuid4())
+    return MediaFile(
+        id=media_id,
+        title=values.pop("title", "Logo"),
+        file_name=values.pop("file_name", "logo.png"),
+        storage_key=values.pop("storage_key", f"library/2026/12/{media_id.hex}.png"),
+        url=values.pop("url", f"/media/library/2026/12/{media_id.hex}.png"),
+        media_type=values.pop("media_type", MediaType.IMAGE.value),
+        mime_type=values.pop("mime_type", "image/png"),
+        extension=values.pop("extension", ".png"),
+        size_bytes=values.pop("size_bytes", 100),
+        **values,
+    )

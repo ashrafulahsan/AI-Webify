@@ -9,13 +9,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin
 from app.modules.categories.constants import (
-    CATEGORY_IMAGE_MAX_LENGTH,
     CATEGORY_NAME_MAX_LENGTH,
     CATEGORY_SLUG_MAX_LENGTH,
     CATEGORY_STATUS_MAX_LENGTH,
     CategoryStatus,
 )
 from app.modules.categories.models.category_type import CategoryType
+from app.modules.media.models.media_file import MediaFile
 
 if TYPE_CHECKING:
     from app.modules.categories.models.category_custom_field import (
@@ -46,11 +46,14 @@ class Category(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
         doc="Unique across every taxonomy, so a URL needs no type to resolve.",
     )
     description: Mapped[str | None] = mapped_column(Text, default=None)
-    image: Mapped[str | None] = mapped_column(
-        String(CATEGORY_IMAGE_MAX_LENGTH),
+    image_media_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True),
+        # A file is deleted for good only once no live category shows it, so
+        # this clears the picture of deleted categories alone.
+        ForeignKey("media_files.id", ondelete="SET NULL"),
         default=None,
-        doc="URL of the category's picture: an upload (`/media/categories/...`) "
-        "or a link to one elsewhere.",
+        index=True,
+        doc="The category's picture: an image from the media library.",
     )
 
     category_type_id: Mapped[uuid.UUID] = mapped_column(
@@ -105,6 +108,9 @@ class Category(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     category_type: Mapped[CategoryType] = relationship(
         back_populates="categories", lazy="selectin"
     )
+    image_media: Mapped[MediaFile | None] = relationship(
+        lazy="selectin", foreign_keys=lambda: [Category.image_media_id]
+    )
     children: Mapped[list["Category"]] = relationship(
         back_populates="parent",
         lazy="raise",
@@ -142,6 +148,11 @@ class Category(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     @property
     def is_root(self) -> bool:
         return self.parent_category_id is None
+
+    @property
+    def image(self) -> str | None:
+        """The picture's URL, for a page to put in an `<img>`."""
+        return self.image_media.url if self.image_media is not None else None
 
     def __repr__(self) -> str:
         return f"<Category {self.slug}>"

@@ -99,10 +99,16 @@ app/api/v1/router.py   mounts each module's router
   `sync_missing` inserts only the keys the table lacks; it never overwrites a
   row. Editing the JSON therefore changes fresh databases only. An existing
   database needs `PATCH /api/v1/translations/entries/{id}` or
-  `POST /api/v1/translations/import`.
+  `POST /api/v1/translations/import`. When a message's meaning changes
+  (`media.too_large` once said "image" and now covers every kind of file),
+  give it a new key instead, `media.file_too_large`: a key the table lacks
+  reaches every database at its next startup.
 - **Records have label keys too.** The families are:
   - `labels.role.<slug_with_underscores>.name|description`, and the same
-    for `labels.category.<slug>.*` and `labels.category_type.<slug>.*`;
+    for `labels.category.<slug>.*`, `labels.category_type.<slug>.*` and
+    `labels.gallery.<slug>.*`;
+  - `labels.media_file.<id_hex>.title|alt_text|caption`, keyed by id
+    because a library file has no slug;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -113,9 +119,10 @@ app/api/v1/router.py   mounts each module's router
 
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
-- **A record with translated labels** (roles, category types, categories)
-  writes them with `LabelWriter`: `write()` the request language's text on
-  create and update, `move_prefix()` when the slug changes, then
+- **A record with translated labels** (roles, category types, categories,
+  galleries, library files) writes them with `LabelWriter`: `write()` the
+  request language's text on create and update, `move_prefix()` when the
+  slug changes, `remove_prefix()` when the row is deleted for good, then
   `publish()` after the commit. The row's `name` and `description` columns
   hold the default language and change only when the edit is made in it.
   Its read schemas swap in the label in an `after` model validator. Keep
@@ -166,7 +173,10 @@ app/api/v1/router.py   mounts each module's router
 - **Grants carry a data scope:** `own`, `assigned` or `all`.
   `app/shared/access/registry.py` maps each scoped model to its resource and
   rule, and a session hook applies the filter automatically. A resource that
-  is not in the registry can be granted only at `all`.
+  is not in the registry can be granted only at `all`. Library files are
+  scoped by uploader. A default grant narrower than `all` goes in
+  `NARROWED_DEFAULT_GRANTS`; so far content-editor's `media.delete` is the
+  only one, at `own`.
 - **Rank policy (`app/modules/roles/policy.py`).** Each role has a level:
   super-admin 100, admin 90, support 60, content-editor 50, customer 10.
   Services call `ensure_can_manage`, `ensure_outranks`,
@@ -184,13 +194,20 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are six schema revisions and two data revisions. The
-  first data revision seeds the system roles, the 21 system permissions of
-  the time and the default grants. Startup has since removed one of them,
-  `activity_log.export`, because no route uses it. The second adds the
-  `category.*` permissions and grants them to super-admin, admin and (all
-  but `delete`) content-editor. File names follow
-  `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
+- **Revisions.** There are eight schema revisions and three data
+  revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
+  - **First data revision.** Seeds the system roles, the 21 system
+    permissions of the time and the default grants. Startup has since
+    removed one of them, `activity_log.export`, because no route uses it.
+  - **Second.** Adds the `category.*` permissions and grants them to
+    super-admin, admin and (all but `delete`) content-editor.
+  - **Third.** Adds `media.*` and `gallery.*`. Admin gets all of them.
+    Content-editor gets all but `gallery.delete`, with `media.delete` at
+    `own`.
+  - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
+    category's image URL into a library row and links it by
+    `image_media_id`. It refuses to run while any image is not a `/media/`
+    URL, since an external link has no file to move.
 - **One concern per revision.** After autogenerating, read the result and
   split it if it mixes concerns. Then run `alembic check`.
 - **Data migrations copy their constants.** They never import from `app`, so
@@ -198,7 +215,7 @@ The log is append-only.
   permissions or default grants for existing databases, add a new data
   migration. Never edit an applied one.
 
-### Custom fields and uploads
+### Custom fields, the media library and galleries
 
 - **Custom fields** (`app/shared/custom_fields`) are typed extra values a
   record carries: `FieldType`, the limits, `CustomFieldInput` and
@@ -207,15 +224,38 @@ The log is append-only.
   whole set at once, through a `delete-orphan` relationship. Categories use
   it; a new record type adds its own `<owner>_custom_fields` table with the
   same columns.
-- **Uploads** go through `ImageUploadService` (`app/modules/media`) with the
-  `StorageDep` backend, under a per-module subdirectory such as
-  `categories/`. It accepts JPEG, PNG, WebP and GIF whose contents match
-  the extension, up to `MAX_UPLOAD_SIZE_MB`; SVG is refused because it can
-  carry script. The local backend writes under `UPLOAD_DIR` and the app
-  serves it at `/media` with `nosniff`. Store the returned URL, never a path.
-- **Removing a file.** After the commit, and only when no row refers to the
-  URL any more (`CategoryRepository.image_in_use`, deleted rows included).
-  An image may be shared between a record and its fields.
+- **Every uploaded file is a library row** (`media_files`, module
+  `app/modules/media`). Records refer to a file by its id, never by a URL
+  of their own: a category's `image_media_id`, a gallery's items and cover.
+  - **Checks.** `FileUploadService` inspects an upload before storing it.
+    The extension must be in `formats.FORMATS`, the first bytes must match
+    it, and the size must be under the kind's limit (`MAX_IMAGE_SIZE_MB`,
+    `MAX_DOCUMENT_SIZE_MB`, `MAX_VIDEO_SIZE_MB`). SVG and HTML are left out
+    because they can carry script.
+  - **Storage.** Files go under `library/YYYY/MM/<uuid>.<ext>` through the
+    `StorageDep` backend. The local backend writes under `UPLOAD_DIR`, and
+    the app serves it at `/media` with `nosniff`.
+- **Uploading as part of another change.** A route that uploads a file for
+  another record (`POST /categories/{id}/image`) calls
+  `MediaService.add_upload()`, which does not commit. On failure it calls
+  `discard_pending()`; after the commit, `publish()`. The route also needs
+  `media.create`.
+- **Choosing existing files.** A service resolves ids through
+  `MediaPicker.pick()` or `pick_one(..., accept=...)`.
+  - **Access.** The picker checks `media.view` and its scope itself. Don't
+    guard a route that picks files with `media.view`: the guard would
+    narrow every library query of the request, including files that others'
+    records already use.
+  - **Refusals.** A missing, trashed or out-of-reach id gives
+    `media.unknown`; a file of a kind not in `accept` gives
+    `media.wrong_type`.
+- **Usage.** `app/modules/media/usage.py` lists every place a live record
+  can use a file. A module that starts storing media adds its query there.
+  Trash and purge are refused while a file is in use. A restored record
+  lets go of files trashed meanwhile.
+- **Removing a file.** Only a permanent delete removes the bytes: after the
+  commit, best effort. Deleted records that still point at the file let go
+  through their foreign keys.
 
 ### psycopg and SQLAlchemy quirks
 
@@ -223,6 +263,11 @@ The log is append-only.
   `ON CONFLICT DO NOTHING`. Count written rows with
   `BaseRepository._count_written(statement, Model.id)`, which uses RETURNING.
 - **Test pooling.** The engine uses `NullPool` when `ENVIRONMENT=testing`.
+- **Reload after an orphan delete.** `refresh()` passes its expiry on to the
+  children (`refresh-expire`, part of `cascade="all"`). After a flush that
+  deleted an orphan, it does not load the children's own relationships
+  again, so rendering them is lazy IO and raises `MissingGreenlet`. Load the
+  parent again with `populate_existing`, as `GalleryRepository.reload` does.
 
 ## Tests
 
@@ -240,6 +285,8 @@ refuses a test file outside both folders.
     with relationships set in memory.
   - `helpers.raises_message` asserts an exception's message key.
   - The `translations` fixture sets catalog entries for one test.
+  - `factories.make_media` builds a library file, and `media_samples.py`
+    builds file headers (PNG, GIF, WebP, JPEG) for upload tests.
   - Services are tested with fake repositories (`AsyncMock`), as in
     `test_role_service.py`.
 - **Integration tests (`tests/integration`)** call the real API through
@@ -262,14 +309,19 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 87% when 89% was measured.
+  `fail_under` in `pyproject.toml`, which was 88% when 90% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
   - roles start with `qa-role-` or `qa-grants-`;
   - permission codes start with `qa_`;
   - translation keys go in the `qa.` namespace;
-  - category types start with `qa-type-` and categories with `qa-cat-`;
+  - category types start with `qa-type-`, categories with `qa-cat-` and
+    galleries with `qa-gal-`;
+  - uploaded files are named with `qa_file()`, so their names start with
+    `qa-`. `remove_test_media()` and `remove_test_galleries()` in
+    `support.py` delete the rows and labels; the bytes go to a temporary
+    `UPLOAD_DIR`;
   - accounts use `unique_email()`.
 
   Don't change the seeded demo accounts. Password reset is throttled per

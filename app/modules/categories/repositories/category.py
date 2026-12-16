@@ -6,7 +6,6 @@ from sqlalchemy import func, select
 
 from app.modules.categories.constants import CategoryStatus
 from app.modules.categories.models.category import Category
-from app.modules.categories.models.category_custom_field import CategoryCustomField
 from app.shared.access.enforcement import unscoped_lookup
 from app.shared.repositories.base import BaseRepository
 
@@ -24,22 +23,6 @@ class CategoryRepository(BaseRepository[Category]):
         result = await self.session.execute(
             select(select(Category.id).where(Category.slug == slug).exists())
         )
-        return bool(result.scalar_one())
-
-    async def image_in_use(self, url: str) -> bool:
-        """Whether any category, deleted ones included, still shows `url`.
-
-        Asked before an uploaded file is removed: a deleted category may be
-        restored, and an image field may have been given another category's
-        URL.
-        """
-        in_categories = select(Category.id).where(Category.image == url).exists()
-        in_fields = (
-            select(CategoryCustomField.id)
-            .where(CategoryCustomField.value == url)
-            .exists()
-        )
-        result = await self.session.execute(select(in_categories | in_fields))
         return bool(result.scalar_one())
 
     # -- Tree -----------------------------------------------------------

@@ -9,7 +9,6 @@ from app.modules.categories.schemas.category import (
     CategoryReorder,
     CategorySummary,
     CategoryUpdate,
-    ImageUploadRead,
 )
 from app.modules.categories.schemas.category_type import (
     CategoryTypeCreate,
@@ -35,5 +34,4 @@ __all__ = [
     "CategoryTypeSummary",
     "CategoryTypeUpdate",
     "CategoryUpdate",
-    "ImageUploadRead",
 ]

@@ -17,6 +17,11 @@ as `bwin_apis`:
 - **Categories** - category types (taxonomies) holding trees of categories up
   to five levels deep, each with an image and its own typed custom fields,
   plus public read endpoints for the website.
+- **Media library** - images, documents and videos uploaded once and used
+  anywhere: a category's image, a gallery's files. Titles and alternative
+  text in either language, a trash, and a record of where each file is used.
+- **Galleries** - named, ordered selections of library files, with a cover,
+  shown on the website.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -93,8 +98,10 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   `labels.permission_name` template, and statuses, scopes, devices and
   activity types all have `labels.*` keys. Creating or renaming a role
   writes the request language's label; the row's own column keeps the
-  default-language text. Category types and categories work the same way,
-  under `labels.category_type.<slug>.*` and `labels.category.<slug>.*`.
+  default-language text. Category types, categories and galleries work the
+  same way, under `labels.category_type.<slug>.*`, `labels.category.<slug>.*`
+  and `labels.gallery.<slug>.*`. A library file's title, alternative text and
+  caption are under `labels.media_file.<id>.*`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -121,10 +128,11 @@ app/
     translations/  the translations table and its API
     activity_logs/ the audit trail
     categories/    category types, the category tree, custom fields, images
-    media/         image uploads and where they are stored
+    media/         the media library: uploads, file checks, storage, usage
+    galleries/     galleries of library files
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: six schema revisions, two data revisions
+alembic/         migrations: eight schema revisions, three data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -160,9 +168,12 @@ route uses any more is deleted with its grants. Permissions created through
 | `category_types`         | taxonomies, such as "Blog Topics"; soft-deleted           |
 | `categories`             | the tree in each type: parent, order, image; soft-deleted |
 | `category_custom_fields` | each category's own typed fields and their values         |
+| `media_files`            | the media library: one row per stored file; soft-deleted  |
+| `galleries`              | named, ordered selections of library files; soft-deleted  |
+| `gallery_items`          | each gallery's files, in order                            |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories and uploads
+## Categories, media and galleries
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -174,17 +185,35 @@ route uses any more is deleted with its grants. Permissions created through
   select and image. Values are checked and normalized against their type
   (`"YES"` is stored as `"true"`), and the website gets them typed, as
   `{field_key: value}`.
-- **Images.** `POST /api/v1/categories/{id}/image` uploads a category's
-  picture. `POST /api/v1/categories/images` stores one before a category
-  exists: use the URL as `image` or as an `image` field's value. JPEG, PNG,
-  WebP and GIF are accepted; the contents must match the extension, and the
-  size is capped by `MAX_UPLOAD_SIZE_MB`. Files are written under
-  `UPLOAD_DIR` (default `app/storage/uploads`, not in git) and served at
-  `/media/...`. A replaced or removed image's file is deleted once no
-  category refers to it.
-- **The website** reads `GET /api/v1/public/categories`,
-  `/public/categories/{slug}` and `/public/category-types/{slug}` without
-  signing in. They return only active categories of active types.
+- **The media library** (`/api/v1/media`) holds every uploaded file.
+  - **Accepted files:** JPEG, PNG, WebP and GIF images; PDF, Word, Excel,
+    PowerPoint, text and CSV documents; MP4, QuickTime and WebM videos.
+    The contents must match the extension. SVG and HTML are refused because
+    they can carry script.
+  - **Size limits:** each kind has its own, `MAX_IMAGE_SIZE_MB`,
+    `MAX_DOCUMENT_SIZE_MB` and `MAX_VIDEO_SIZE_MB`.
+  - **Storage:** files are written under `UPLOAD_DIR` (default
+    `app/storage/uploads`, not in git) and served at `/media/...`.
+  - **Uploads:** `POST /media` takes one file, with an optional title,
+    alternative text and caption. `POST /media/batch` takes up to 20,
+    all or none.
+  - **Removing a file:** `DELETE /media/{id}` moves it to the trash and is
+    refused while a live category or gallery uses it. See
+    `GET /media/{id}/usage`. `DELETE /media/{id}/permanent` removes a
+    trashed file for good.
+- **Choosing a file.** A category's image is chosen from the library
+  (`image_media_id`), or uploaded straight into it with
+  `POST /api/v1/categories/{id}/image`, which needs `media.create` too.
+  Choosing takes `media.view`; held at `own`, it reaches only the caller's
+  own uploads.
+- **Galleries** (`/api/v1/galleries`) are built from library files of any
+  kind, in order. `PUT /galleries/{id}/items` sets the whole list and
+  `POST` adds to it. The cover is a chosen image, or else the gallery's
+  first image.
+- **The website** reads these without signing in:
+  - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
+    `/public/category-types/{slug}`: active categories of active types only;
+  - `/public/galleries` and `/public/galleries/{slug}`: active galleries only.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

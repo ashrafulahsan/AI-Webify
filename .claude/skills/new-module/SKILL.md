@@ -32,9 +32,22 @@ Reuse what is shared rather than copying it from bwin:
   own `<owner>_custom_fields` table with the columns of
   `CategoryCustomField`, a `delete-orphan` relationship, and
   `resolve_custom_fields()` to check a submitted set.
-- **Uploads.** Use `ImageUploadService` with `StorageDep`, under the
-  module's own subdirectory. Store the URL it returns. Delete the old file
-  after the commit, and only when no row still refers to it.
+- **Files.** Every file lives in the media library (`app/modules/media`).
+  - **Referring to a file.** Store a `media_files` id with an `ondelete`
+    action, not a URL.
+  - **Choosing files.** Resolve submitted ids with `MediaPicker`, passing
+    `accept=` for the kinds you take.
+  - **Uploading for the record.** A route that uploads for the record calls
+    `MediaService.add_upload()`, then `discard_pending()` on failure or
+    `publish()` after the commit. Guard it with `media.create` as well.
+  - **Usage.** Add the record's query to `app/modules/media/usage.py`, so a
+    file it uses cannot be trashed. On restore, let go of files trashed
+    meanwhile.
+  - **Responses.** Render files with `MediaBrief` (admin) or
+    `MediaPublicRead` (website). Don't delete bytes yourself.
+- **Orphan deletes.** A parent that saves children through
+  `delete-orphan` reloads with `populate_existing` before rendering them;
+  see `GalleryRepository.reload`.
 
 ## 2. Permissions (`app/modules/permissions/constants.py`)
 

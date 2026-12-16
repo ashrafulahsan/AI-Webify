@@ -88,6 +88,8 @@ class PermissionResource(StrEnum):
     TRANSLATION = "translation"
     ACTIVITY_LOG = "activity_log"
     CATEGORY = "category"
+    MEDIA = "media"
+    GALLERY = "gallery"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -107,6 +109,8 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.ACTIVITY_LOG: ["view"],
     # Category types and the categories inside them share these codes.
     PermissionResource.CATEGORY: ["view", "create", "update", "delete"],
+    PermissionResource.MEDIA: ["view", "create", "update", "delete"],
+    PermissionResource.GALLERY: ["view", "create", "update", "delete"],
 }
 
 
@@ -254,6 +258,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("translation", "view", "create", "update", "delete", "import"),
         *_codes_for("activity_log", "view"),
         *_codes_for("category", "view", "create", "update", "delete"),
+        *_codes_for("media", "view", "create", "update", "delete"),
+        *_codes_for("gallery", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -266,10 +272,14 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     ],
     # Looks after the platform's wording: edits existing text, but adding
     # and removing keys follows the code, which is for administrators. Files
-    # content under categories too, but deleting one is an admin's call.
+    # content under categories and builds galleries too, but deleting one is
+    # an admin's call. Uploads freely, and tidies away their own uploads -
+    # `media.delete` at `own`, see DEFAULT_GRANT_SCOPES.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
+        *_codes_for("media", "view", "create", "update", "delete"),
+        *_codes_for("gallery", "view", "create", "update"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other
@@ -282,9 +292,16 @@ def _scoped(scope: DataScope, *codes: str) -> dict[str, DataScope]:
     return dict.fromkeys(codes, scope)
 
 
+#: Default grants narrower than `all`, beyond the self-service ones.
+NARROWED_DEFAULT_GRANTS: dict[str, dict[str, DataScope]] = {
+    # Deletes the files they uploaded, not the ones others did.
+    "content-editor": _scoped(DataScope.OWN, "media.delete"),
+}
+
 #: The scope of each default grant, where it is narrower than `all`.
 DEFAULT_GRANT_SCOPES: dict[str, dict[str, DataScope]] = {
     slug: _scoped(DataScope.OWN, *SELF_SERVICE_PERMISSIONS)
+    | NARROWED_DEFAULT_GRANTS.get(slug, {})
     for slug in DEFAULT_ROLE_PERMISSIONS
     if slug != "super-admin"
 }

@@ -7,7 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import Base
-from app.modules.permissions.constants import DEFAULT_ROLE_PERMISSIONS
+from app.modules.permissions.constants import (
+    DEFAULT_GRANT_SCOPES,
+    DEFAULT_ROLE_PERMISSIONS,
+)
 
 
 def test_the_models_match_the_migrated_schema(database: None) -> None:
@@ -54,10 +57,15 @@ async def test_the_seed_migration_grants_the_default_matrix(
     total = (await session.execute(text("SELECT count(*) FROM permissions"))).scalar()
 
     assert grants["super-admin"] == (total, 0)
-    # What the migration granted, less any code startup removed because no
-    # route uses it: exactly the matrix the code declares today.
+    # What the migrations granted, less any code startup removed because no
+    # route uses it: exactly the matrix the code declares today, with the
+    # grants it narrows below `all` (content-editor's `media.delete`).
     for slug in ("admin", "support", "content-editor", "customer"):
-        assert grants[slug] == (len(DEFAULT_ROLE_PERMISSIONS[slug]), 0), slug
+        expected = (
+            len(DEFAULT_ROLE_PERMISSIONS[slug]),
+            len(DEFAULT_GRANT_SCOPES[slug]),
+        )
+        assert grants[slug] == expected, slug
 
 
 async def test_the_translations_table_holds_every_locale_key(

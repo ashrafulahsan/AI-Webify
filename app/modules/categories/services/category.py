@@ -8,8 +8,8 @@ the table.
 
 A category's name and description live in the `translations` table under
 `labels.category.<slug>.*`, as a type's do; see `category_type.py`. Its
-image and the images of its `image` custom fields are files in storage,
-removed once nothing refers to them any more.
+image is a file of the media library, chosen there or uploaded into it from
+here; the library, not the category, decides when the file goes.
 """
 
 import logging
@@ -56,14 +56,14 @@ from app.modules.categories.schemas.category import (
     CategoryNode,
     CategoryUpdate,
 )
-from app.modules.media.constants import CATEGORY_SUBDIRECTORY
-from app.modules.media.services.image_upload import ImageUploadService
+from app.modules.media.constants import MediaType
+from app.modules.media.services.media import MediaService
+from app.modules.media.services.picker import MediaPicker
 from app.modules.media.storage.base import StorageBackend
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.custom_fields import (
     CustomFieldInput,
     describe,
-    image_urls,
     resolve_custom_fields,
 )
 from app.shared.repositories.filters import Filter
@@ -95,12 +95,12 @@ def _resolve_fields(
     )
 
 
-def images_of(category: Category) -> set[str]:
-    """Every image a category points at: its own and its fields'."""
-    urls = image_urls(category.custom_fields)
-    if category.image:
-        urls.add(category.image)
-    return urls
+#: What a category's picture may be.
+IMAGE_TYPES = frozenset({MediaType.IMAGE})
+
+
+def _str(value: uuid.UUID | None) -> str | None:
+    return str(value) if value is not None else None
 
 
 class CategoryService:
@@ -115,6 +115,7 @@ class CategoryService:
         self.types = CategoryTypeRepository(session)
         self.activity = ActivityLogService(session, ActivityModule.CATEGORIES)
         self.labels = LabelWriter(session)
+        self.picker = MediaPicker(session)
 
     # -- Reads ----------------------------------------------------------
 
@@ -261,6 +262,11 @@ class CategoryService:
             )
             await self._guard_depth(parent)
 
+        if payload.image_media_id is not None:
+            await self.picker.pick_one(
+                payload.image_media_id, actor=actor, accept=IMAGE_TYPES
+            )
+
         # A name may repeat, even among siblings. The slug keeps two
         # categories apart: the second "Design" becomes `design-1`.
         slug = (
@@ -290,7 +296,7 @@ class CategoryService:
             name=payload.name,
             slug=slug,
             description=payload.description,
-            image=payload.image,
+            image_media_id=payload.image_media_id,
             category_type_id=category_type.id,
             parent_category_id=payload.parent_category_id,
             sort_order=sort_order,
@@ -338,7 +344,6 @@ class CategoryService:
         payload: CategoryUpdate,
         *,
         actor: "User | None" = None,
-        storage: StorageBackend | None = None,
     ) -> Category:
         category = await self.repository.get_or_raise(category_id)
         changes = payload.model_dump(exclude_unset=True, exclude={"custom_fields"})
@@ -364,6 +369,10 @@ class CategoryService:
 
         await self._check_placement(category, changes)
 
+        image_id = changes.get("image_media_id")
+        if image_id is not None and image_id != category.image_media_id:
+            await self.picker.pick_one(image_id, actor=actor, accept=IMAGE_TYPES)
+
         if "status" in changes:
             changes["status"] = changes["status"].value
 
@@ -386,7 +395,6 @@ class CategoryService:
             for field in LABEL_FIELDS:
                 changes.pop(field, None)
 
-        images_before = images_of(category)
         fields_before = describe(category.custom_fields)
         if fields_sent:
             # Assigned before the flush below, which writes the inserts,
@@ -440,7 +448,6 @@ class CategoryService:
 
         await self.session.commit()
         self.labels.publish()
-        await self._discard_images(storage, images_before - images_of(updated))
         return updated
 
     async def reorder(
@@ -553,13 +560,11 @@ class CategoryService:
         inputs: list[CustomFieldInput],
         *,
         actor: "User | None" = None,
-        storage: StorageBackend | None = None,
     ) -> list[CategoryCustomField]:
         """Save a category's whole set of custom fields, and nothing else."""
         category = await self.repository.get_or_raise(category_id)
 
         fields_before = describe(category.custom_fields)
-        images_before = images_of(category)
         category.custom_fields = _resolve_fields(category.custom_fields, inputs)
         updated = await self.repository.update(category, updated_by=_actor_id(actor))
 
@@ -573,19 +578,7 @@ class CategoryService:
             new_values={"custom_fields": describe(updated.custom_fields)},
         )
         await self.session.commit()
-        await self._discard_images(storage, images_before - images_of(updated))
         return list(updated.custom_fields)
-
-    async def upload_image(self, upload: UploadFile, storage: StorageBackend) -> str:
-        """Store an image for an `image` custom field and return its URL.
-
-        Not tied to a category, so a new category's form can upload before
-        the category exists: the URL becomes the field's value when the
-        category is saved.
-        """
-        return await ImageUploadService(storage).upload(
-            upload, subdirectory=CATEGORY_SUBDIRECTORY
-        )
 
     async def set_image(
         self,
@@ -595,20 +588,20 @@ class CategoryService:
         *,
         actor: "User | None" = None,
     ) -> Category:
-        """Upload a category's picture, replacing the one it had.
+        """Upload a picture into the media library and make it the category's.
 
-        The file is stored first, so a refused upload changes nothing. If
-        saving the row then fails, the new file is removed again; the old
-        one goes only once the change is committed.
+        The file and the category are saved together: if either fails,
+        neither changes, and the stored file is removed again. The picture it
+        replaces stays in the library.
         """
         category = await self.repository.get_or_raise(category_id)
-        images_before = images_of(category)
-        previous = category.image
+        previous = category.image_media_id
+        media = MediaService(self.session, storage)
 
-        url = await self.upload_image(upload, storage)
         try:
+            image = await media.add_upload(upload, actor=actor, accept=IMAGE_TYPES)
             updated = await self.repository.update(
-                category, image=url, updated_by=_actor_id(actor)
+                category, image_media_id=image.id, updated_by=_actor_id(actor)
             )
             await self.activity.record(
                 ActivityAction.UPDATE,
@@ -616,35 +609,31 @@ class CategoryService:
                 description=Message(
                     "activity.categories.image_set", category=category_label(updated)
                 ),
-                old_values={"image": previous},
-                new_values={"image": url},
+                old_values={"image_media_id": _str(previous)},
+                new_values={"image_media_id": _str(image.id)},
             )
             await self.session.commit()
-        except Exception:
-            await ImageUploadService(storage).delete(
-                url, subdirectory=CATEGORY_SUBDIRECTORY
-            )
+        except BaseException:
+            await media.discard_pending()
             raise
 
-        await self._discard_images(storage, images_before - images_of(updated))
+        media.publish()
         return updated
 
     async def clear_image(
         self,
         category_id: uuid.UUID,
-        storage: StorageBackend,
         *,
         actor: "User | None" = None,
     ) -> Category:
-        """Remove a category's picture, and its file once nothing uses it."""
+        """Take a category's picture away; the file stays in the library."""
         category = await self.repository.get_or_raise(category_id)
-        if category.image is None:
+        if category.image_media_id is None:
             return category
 
-        images_before = images_of(category)
-        previous = category.image
+        previous = category.image_media_id
         updated = await self.repository.update(
-            category, image=None, updated_by=_actor_id(actor)
+            category, image_media_id=None, updated_by=_actor_id(actor)
         )
 
         await self.activity.record(
@@ -653,11 +642,10 @@ class CategoryService:
             description=Message(
                 "activity.categories.image_removed", category=category_label(updated)
             ),
-            old_values={"image": previous},
-            new_values={"image": None},
+            old_values={"image_media_id": _str(previous)},
+            new_values={"image_media_id": None},
         )
         await self.session.commit()
-        await self._discard_images(storage, images_before - images_of(updated))
         return updated
 
     async def delete(
@@ -666,8 +654,8 @@ class CategoryService:
         """Soft delete a category, refusing while it still has children.
 
         Cascading would remove a whole branch with one click; refusing makes
-        the administrator look at what they would lose. Its labels and images
-        stay, so a restored category reads and looks as it did.
+        the administrator look at what they would lose. Its labels and its
+        picture stay, so a restored category reads and looks as it did.
         """
         category = await self.repository.get_or_raise(category_id)
 
@@ -723,6 +711,12 @@ class CategoryService:
                         "categories.restore_parent_first", parent=category_name(parent)
                     )
                 )
+
+        # While the category was deleted nothing kept its picture in use, so
+        # the file may have gone to the trash; a live category must not show it.
+        image = category.image_media
+        if image is not None and image.deleted_at is not None:
+            category.image_media_id = None
 
         category.updated_by = _actor_id(actor)
         restored = await self.repository.restore(category)
@@ -843,30 +837,6 @@ class CategoryService:
         if found is None or not found.is_active:
             raise NotFoundException("category_type")
         return found
-
-    # -- Images ---------------------------------------------------------
-
-    async def _discard_images(
-        self, storage: StorageBackend | None, urls: set[str]
-    ) -> None:
-        """Delete uploads a save stopped using, unless something still does.
-
-        Runs after the commit, best effort, so a storage hiccup never undoes
-        a saved category. Only files under `CATEGORY_SUBDIRECTORY` are
-        touched, and only when no category - deleted ones included, which may
-        come back - refers to the file any more.
-        """
-        if storage is None or not urls:
-            return
-
-        uploads = ImageUploadService(storage)
-        for url in urls:
-            if await self.repository.image_in_use(url):
-                continue
-            try:
-                await uploads.delete(url, subdirectory=CATEGORY_SUBDIRECTORY)
-            except Exception:
-                logger.warning("Could not delete the unused category image %s", url)
 
     @staticmethod
     def _current_label(category: Category, field: str) -> Any:
