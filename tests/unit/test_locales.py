@@ -36,6 +36,7 @@ from app.modules.permissions.constants import (
     PermissionResource,
     all_permission_codes,
 )
+from app.modules.posts.constants import CommentStatus, PostStatus, ReactionType
 from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
 from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
 from app.modules.users.constants import AuthProvider, UserStatus
@@ -134,6 +135,9 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.gallery_status.{s}" for s in GalleryStatus),
         *(f"labels.menu_status.{s}" for s in MenuStatus),
         *(f"labels.list_status.{s}" for s in ListStatus),
+        *(f"labels.post_status.{s}" for s in PostStatus),
+        *(f"labels.comment_status.{s}" for s in CommentStatus),
+        *(f"labels.reaction_type.{r}" for r in ReactionType),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
@@ -142,6 +146,9 @@ def _dynamic_keys() -> list[str]:
         "resources.menu",
         "resources.list_item",
         "resources.list_field",
+        "resources.post",
+        "resources.post_comment",
+        "resources.post_reaction",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

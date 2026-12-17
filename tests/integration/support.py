@@ -71,8 +71,10 @@ async def remove_test_categories(session: AsyncSession) -> None:
     Every type's slug starts `qa-type-` and every category's `qa-cat-`. Menu
     items filed under one go first, labels and all - a test navigation is a
     `qa-cat-` category of the Menu Category type - and so do a test list's
-    items, their answers and its fields. Parents are cut loose before the
-    rows go: a parent pointer refuses to dangle.
+    items, their answers and its fields, and the posts filed under a test
+    post category, with their custom fields, comments, reactions and labels.
+    Parents are cut loose before the rows go: a parent pointer refuses to
+    dangle.
     """
     test_menus = (
         "SELECT m.id FROM menus m JOIN categories c ON c.id = m.menu_category_id "
@@ -120,6 +122,20 @@ async def remove_test_categories(session: AsyncSession) -> None:
     await session.execute(
         text(f"DELETE FROM list_fields WHERE id IN ({test_list_fields})")
     )
+
+    test_posts = (
+        "SELECT p.id FROM posts p JOIN categories c "
+        "ON c.id = p.post_category_id WHERE c.slug LIKE 'qa-cat-%'"
+    )
+    await session.execute(
+        text(
+            "DELETE FROM translations t USING posts p "
+            f"WHERE p.id IN ({test_posts}) "
+            "AND t.key LIKE 'labels.post.' || replace(p.slug, '-', '_') || '.%'"
+        )
+    )
+    # Custom fields, comments and reactions go with their posts (`CASCADE`).
+    await session.execute(text(f"DELETE FROM posts WHERE id IN ({test_posts})"))
 
     await session.execute(
         text(

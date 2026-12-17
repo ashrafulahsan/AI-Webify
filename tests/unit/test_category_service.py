@@ -90,12 +90,14 @@ def service() -> CategoryService:
     service.menus = AsyncMock()
     service.list_items = AsyncMock()
     service.list_fields = AsyncMock()
+    service.posts = AsyncMock()
     service.repository.descendant_levels.return_value = []
     service.repository.ancestors_of.return_value = []
     service.repository.count_children.return_value = 0
     service.menus.count_in_category.return_value = 0
     service.list_items.count_in_category.return_value = 0
     service.list_fields.count_in_category.return_value = 0
+    service.posts.count_in_category.return_value = 0
     return service
 
 
@@ -215,6 +217,19 @@ async def test_a_list_holding_entries_keeps_its_type(service, held) -> None:
     service.repository.update.assert_not_awaited()
 
 
+async def test_a_post_category_holding_posts_keeps_its_type(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.types.get.return_value = make_type(id=uuid.uuid4())
+    service.posts.count_in_category.return_value = 2
+
+    with raises_message(BadRequestException, "categories.type_move_posts"):
+        await service.update(category.id, CategoryUpdate(category_type_id=uuid.uuid4()))
+
+    service.posts.count_in_category.assert_awaited_once_with(category.id)
+    service.repository.update.assert_not_awaited()
+
+
 async def test_an_explicit_null_leaves_required_fields_alone(service) -> None:
     category = make_category()
     service.repository.get_or_raise.return_value = category
@@ -295,6 +310,18 @@ async def test_a_list_holding_fields_is_not_deleted(service) -> None:
         await service.delete(category.id)
 
     service.list_fields.count_in_category.assert_awaited_once_with(category.id)
+    service.repository.soft_delete.assert_not_awaited()
+
+
+async def test_a_post_category_holding_posts_is_not_deleted(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.posts.count_in_category.return_value = 3
+
+    with raises_message(ConflictException, "categories.has_posts"):
+        await service.delete(category.id)
+
+    service.posts.count_in_category.assert_awaited_once_with(category.id)
     service.repository.soft_delete.assert_not_awaited()
 
 

@@ -51,7 +51,10 @@
     "menu_category": "Menu",
     "list": "List",
     "list_item": "List item",
-    "list_field": "List field"
+    "list_field": "List field",
+    "post": "Post",
+    "post_comment": "Comment",
+    "post_reaction": "Reaction"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -110,7 +113,13 @@
     "title_blank": "The title cannot be blank.",
     "link_not_allowed": "A link must start with http://, https://, /, #, mailto: or tel:.",
     "video_link_not_allowed": "A video link must start with http:// or https://.",
-    "field_unnamed": "Each answer must name its field, by field_id or field_key."
+    "field_unnamed": "Each answer must name its field, by field_id or field_key.",
+    "robots_unknown": "Use only known crawler directives, such as index, noindex, follow or nofollow.",
+    "seo_url_not_allowed": "Use an address starting with http://, https:// or /.",
+    "youtube_link_invalid": "Give a link to a YouTube video.",
+    "featured_video_twice": "Give a YouTube link or a library video, not both.",
+    "content_blank": "The content cannot be blank.",
+    "comment_blank": "The comment cannot be blank."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -382,6 +391,25 @@
       "fields_reordered": "Reordered the list fields around {field}.",
       "field_deleted": "Deleted the list field {field}.",
       "field_restored": "Restored the list field {field}."
+    },
+    "posts": {
+      "created": "Created the post {post} in {category}.",
+      "updated": "Updated the post {post} ({fields}).",
+      "reordered": "Reordered the posts of {category} around {post}.",
+      "published": "Published the post {post}.",
+      "scheduled": "Scheduled the post {post}.",
+      "unpublished": "Moved the post {post} back to draft.",
+      "archived": "Archived the post {post}.",
+      "image_set": "Changed the image of the post {post}.",
+      "image_removed": "Removed the image of the post {post}.",
+      "fields_updated": "Updated the custom fields of the post {post}.",
+      "deleted": "Deleted the post {post}.",
+      "restored": "Restored the post {post}.",
+      "comment_created": "Commented on the post {post}.",
+      "comment_edited": "Edited a comment on the post {post}.",
+      "comment_moderated": "Set a comment on the post {post} to {status}.",
+      "comment_deleted": "Deleted a comment on the post {post}.",
+      "comment_restored": "Restored a comment on the post {post}."
     }
   },
   "labels": {
@@ -394,7 +422,8 @@
       "delete": "Delete",
       "assign": "Assign",
       "import": "Import",
-      "export": "Export"
+      "export": "Export",
+      "publish": "Publish"
     },
     "permission_resource": {
       "user": "users",
@@ -407,7 +436,9 @@
       "gallery": "galleries",
       "menu": "menus",
       "list": "list items",
-      "list_field": "list fields"
+      "list_field": "list fields",
+      "post": "posts",
+      "post_comment": "post comments"
     },
     "permission_group": {
       "user": "Users",
@@ -420,7 +451,9 @@
       "gallery": "Galleries",
       "menu": "Menus",
       "list": "List items",
-      "list_field": "List fields"
+      "list_field": "List fields",
+      "post": "Posts",
+      "post_comment": "Post comments"
     },
     "permission": {
       "user": {
@@ -576,6 +609,34 @@
         "delete": {
           "description": "Delete and restore list fields."
         }
+      },
+      "post": {
+        "view": {
+          "description": "See every post, drafts included, with its reactions."
+        },
+        "create": {
+          "description": "Write new posts, saved as drafts."
+        },
+        "update": {
+          "description": "Edit, move and reorder posts, with their images, custom fields and metadata."
+        },
+        "delete": {
+          "description": "Delete and restore posts."
+        },
+        "publish": {
+          "description": "Publish, schedule, unpublish and archive posts."
+        }
+      },
+      "post_comment": {
+        "view": {
+          "description": "See every comment on posts, whatever its status."
+        },
+        "update": {
+          "description": "Approve and reject comments; your own need no approval."
+        },
+        "delete": {
+          "description": "Delete and restore anyone's comments."
+        }
       }
     },
     "role": {
@@ -634,7 +695,10 @@
       "permission_revoke": "Permission revoked",
       "import": "Import",
       "export": "Export",
-      "view": "View"
+      "view": "View",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "archive": "Archive"
     },
     "activity_module": {
       "auth": "Authentication",
@@ -647,7 +711,8 @@
       "media": "Media",
       "galleries": "Galleries",
       "menus": "Menus",
-      "lists": "Lists"
+      "lists": "Lists",
+      "posts": "Posts"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -722,7 +787,11 @@
       "gallery_cover": "Gallery cover",
       "menu_image": "Menu item image",
       "list_item_image": "List item image",
-      "list_item_field": "List item image field"
+      "list_item_field": "List item image field",
+      "post_image": "Post image",
+      "post_video": "Post video",
+      "post_og_image": "Post social image",
+      "post_field": "Post image field"
     },
     "gallery_status": {
       "active": "Active",
@@ -735,6 +804,24 @@
     "list_status": {
       "active": "Active",
       "inactive": "Inactive"
+    },
+    "post_status": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "comment_status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "reaction_type": {
+      "like": "Like",
+      "love": "Love",
+      "haha": "Haha",
+      "wow": "Wow",
+      "sad": "Sad",
+      "angry": "Angry"
     }
   },
   "media": {
@@ -819,7 +906,9 @@
     "type_move_menu_items": "Menu items are filed under this category, and would be left without a menu. Move them first.",
     "has_list_items": "'{category}' still has {count} list item(s) filed under it. Delete or move them first.",
     "has_list_fields": "'{category}' still has {count} list field(s). Delete or move them first.",
-    "type_move_list_entries": "This category is a list with fields or items, which would be left without a list. Move or delete them first."
+    "type_move_list_entries": "This category is a list with fields or items, which would be left without a list. Move or delete them first.",
+    "has_posts": "'{category}' still has {count} post(s) filed under it. Delete or move them first.",
+    "type_move_posts": "Posts are filed under this category, and would be left without a post category. Move or delete them first."
   },
   "galleries": {
     "fetched": "Galleries fetched.",
@@ -899,5 +988,44 @@
     "field_inactive": "'{field}' is inactive and takes no answers.",
     "field_required": "The list '{list}' requires an answer to: {fields}.",
     "move_needs_values": "This item holds answers, which do not fit the list '{list}'. Send its answers to that list's fields with the move."
+  },
+  "posts": {
+    "fetched": "Posts fetched.",
+    "post_fetched": "Post fetched.",
+    "categories_fetched": "Post categories fetched.",
+    "created": "Post created as a draft.",
+    "updated": "Post updated.",
+    "reordered": "Posts reordered.",
+    "published": "Post published.",
+    "unpublished": "Post moved back to draft.",
+    "archived": "Post archived.",
+    "image_updated": "Post image updated.",
+    "image_removed": "Post image removed.",
+    "fields_fetched": "Custom fields fetched.",
+    "fields_updated": "Custom fields saved.",
+    "reactions_fetched": "Reactions fetched.",
+    "deleted": "Post deleted.",
+    "restored": "Post restored.",
+    "comments_fetched": "Comments fetched.",
+    "comment_fetched": "Comment fetched.",
+    "comment_created": "Comment posted.",
+    "comment_edited": "Comment updated.",
+    "comment_moderated": "Comment status updated.",
+    "comment_deleted": "Comment deleted.",
+    "comment_restored": "Comment restored.",
+    "reaction_saved": "Reaction saved.",
+    "reaction_removed": "Reaction removed.",
+    "taxonomy_missing": "The '{slug}' category type, which holds the post categories, is missing. Restore it before managing posts.",
+    "unknown_category": "There is no category {id}.",
+    "not_a_post_category": "'{category}' is not a post category: a post must be filed under a category of the '{type}' category type.",
+    "category_inactive": "The category '{category}' is inactive and takes no posts.",
+    "restore_category_first": "The category '{category}' is deleted. Restore it first.",
+    "unknown_author": "There is no account {id} to credit as the author.",
+    "already_published": "'{post}' is published already. Give a new published_at to move its date.",
+    "not_published": "'{post}' is not published.",
+    "already_archived": "'{post}' is archived already.",
+    "reorder_mismatch": "List every post of the same category exactly once, this one included.",
+    "comments_closed": "'{post}' is closed to comments.",
+    "comment_parent_invalid": "You can reply only to a shown top-level comment of the same post."
   }
 }

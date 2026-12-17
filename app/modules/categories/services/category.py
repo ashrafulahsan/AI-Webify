@@ -13,9 +13,10 @@ here; the library, not the category, decides when the file goes.
 
 A category of the Menu Category type is a navigation, and menu items are
 filed under it (`app.modules.menus`); a category of the List Category type is
-a list, with fields and items of its own (`app.modules.lists`). While live
-items or fields are filed under it, it is neither deleted nor moved to
-another type: they would hang from nothing.
+a list, with fields and items of its own (`app.modules.lists`); posts are
+filed under categories of the Post Category type (`app.modules.posts`).
+While live items, fields or posts are filed under it, it is neither deleted
+nor moved to another type: they would hang from nothing.
 """
 
 import logging
@@ -69,6 +70,7 @@ from app.modules.media.services.media import MediaService
 from app.modules.media.services.picker import MediaPicker
 from app.modules.media.storage.base import StorageBackend
 from app.modules.menus.repositories.menu import MenuRepository
+from app.modules.posts.repositories.post import PostRepository
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.custom_fields import (
     CustomFieldInput,
@@ -128,6 +130,7 @@ class CategoryService:
         self.menus = MenuRepository(session)
         self.list_items = ListItemRepository(session)
         self.list_fields = ListFieldRepository(session)
+        self.posts = PostRepository(session)
 
     # -- Reads ----------------------------------------------------------
 
@@ -747,6 +750,16 @@ class CategoryService:
                 )
             )
 
+        posts = await self.posts.count_in_category(category.id)
+        if posts:
+            raise ConflictException(
+                Message(
+                    "categories.has_posts",
+                    category=category_name(category),
+                    count=posts,
+                )
+            )
+
         before = snapshot(category)
         category.updated_by = _actor_id(actor)
         await self.repository.soft_delete(category)
@@ -845,6 +858,8 @@ class CategoryService:
                 category.id
             ) or await self.list_fields.count_in_category(category.id):
                 raise BadRequestException(Message("categories.type_move_list_entries"))
+            if await self.posts.count_in_category(category.id):
+                raise BadRequestException(Message("categories.type_move_posts"))
 
         await self._guard_parent(category, parent_id, type_id)
 

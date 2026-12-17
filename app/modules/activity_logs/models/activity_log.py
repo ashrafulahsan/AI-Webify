@@ -59,6 +59,11 @@ class ActivityAction(StrEnum):
     RESTORE = "restore"
     STATUS_CHANGE = "status_change"
 
+    # -- Publication ------------------------------------------------------
+    PUBLISH = "publish"
+    UNPUBLISH = "unpublish"
+    ARCHIVE = "archive"
+
     # -- Authentication --------------------------------------------------
     LOGIN = "login"
     LOGIN_FAILED = "login_failed"
@@ -106,6 +111,7 @@ class ActivityModule(StrEnum):
     GALLERIES = "galleries"
     MENUS = "menus"
     LISTS = "lists"
+    POSTS = "posts"
     SYSTEM = "system"
 
 

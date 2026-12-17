@@ -28,6 +28,10 @@ as `bwin_apis`:
 - **Lists** - content kept as a list (an FAQ, a team, testimonials), each
   with its own form of custom fields and ordered items that answer it, with
   titles in either language and an optional picture from the library.
+- **Posts** - writing filed under categories, drafted and then published or
+  scheduled, with text in either language, a picture and a featured video
+  (YouTube or the library), custom fields, search and social metadata, an
+  editors' order, and readers' moderated comments and reactions.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -109,8 +113,9 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   and `labels.gallery.<slug>.*`. A library file's title, alternative text and
   caption are under `labels.media_file.<id>.*`, a menu item's title and
   description under `labels.menu.<id>.*`, a list item's under
-  `labels.list_item.<slug>.*`, and a list field's name under
-  `labels.list_field.<id>.name`.
+  `labels.list_item.<slug>.*`, a list field's name under
+  `labels.list_field.<id>.name`, and a post's title, excerpt, content and
+  metadata text under `labels.post.<slug>.*`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -128,7 +133,7 @@ language is missing a key, or when a placeholder is never given a value.
 app/
   core/          settings, database, security, i18n, translation catalog, errors
   shared/        base repository, response envelope, data-scope enforcement,
-                 custom fields
+                 custom fields, search and social metadata (seo/)
   modules/       one package per feature:
     auth/          sign-in, sessions, devices, password reset
     users/         accounts, identities, roles held, profile details
@@ -141,9 +146,10 @@ app/
     galleries/     galleries of library files
     menus/         the website's navigations and their items
     lists/         lists: their fields (forms) and their items' answers
+    posts/         posts, their comments and reactions
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: ten schema revisions, five data revisions
+alembic/         migrations: eleven schema revisions, six data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -186,9 +192,13 @@ route uses any more is deleted with its grants. Permissions created through
 | `list_fields`            | each list's form: typed fields, options; soft-deleted     |
 | `list_items`             | each list's entries: title, link, picture; soft-deleted   |
 | `list_item_values`       | each item's answer to each field of its list              |
+| `posts`                  | posts: text, picture, video, order, status; soft-deleted  |
+| `post_custom_fields`     | each post's own typed fields and their values             |
+| `post_comments`          | readers' comments and replies, moderated; soft-deleted    |
+| `post_reactions`         | one reaction per account and post                         |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories, media, galleries, menus and lists
+## Categories, media, galleries, menus, lists and posts
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -283,6 +293,49 @@ route uses any more is deleted with its grants. Permissions created through
   - **Pictures** work as for categories: `PUT /list-items/{id}/image`
     chooses a library image, `POST` uploads one, `DELETE` removes it. An
     `image` field's answer is a library URL, and also counts as a use.
+- **Posts** (`/api/v1/posts`, `post.*`) are bwin's blog posts, without the
+  blog/article split.
+  - **A post is filed under a category** of the **Post Category** type,
+    which a migration seeds with a fixed id (slug `post-category`). Make
+    categories such as "News" through `POST /categories` with that type;
+    `GET /posts/categories` lists the active ones for the post form.
+  - **Publishing.** A post is created as a draft. `POST /posts/{id}/publish`
+    takes it live, or schedules it with a future `published_at`;
+    `unpublish` takes it back to draft and `archive` retires it. These need
+    `post.publish`, which content editors lack: they write, an admin
+    decides what goes live. The website shows a post once it is published
+    and its date has passed, with nothing to run in between.
+  - **Text** (title, excerpt, content and the metadata's text) is stored
+    in the request language; the reading time is estimated from the
+    default language's content.
+  - **Featured video**: a YouTube link (`featured_video_url`, any watch,
+    `youtu.be`, embed, Shorts or live link, stored as its watch address) or
+    a library video (`featured_video_media_id`), not both. Responses carry
+    `featured_video` ready to embed, through the privacy-enhanced player.
+  - **SEO and social** (`seo`): meta title, description and keywords,
+    canonical URL, robots directives, Open Graph title, description and a
+    library image. Admin reads return what is stored (`seo`) and what the
+    website renders (`seo_resolved`), every gap filled from the post.
+  - **Custom fields** as for categories: in the create and update payloads,
+    or `GET` and `PUT /posts/{id}/custom-fields`.
+  - **Order**: `sort_order` from 0 within each category, and
+    `POST /posts/{id}/reorder`; the website lists by it with
+    `order=manual`.
+  - **Pictures** work as for categories: `PUT /posts/{id}/image` chooses a
+    library image, `POST` uploads one, `DELETE` removes it.
+  - **Comments.** Any signed-in account comments on a live post that
+    allows them, and edits or deletes its own, through
+    `/api/v1/my-post-comments`. Replies go one level deep. A comment waits
+    for approval unless its author holds `post_comment.update`; an edit
+    sends it back. Moderators work through `/api/v1/post-comments`
+    (`post_comment.*`), where `?status=pending` is the queue.
+  - **Reactions** (like, love, haha, wow, sad, angry): one per account and
+    post, through `PUT` and `DELETE /api/v1/my-post-reactions/{post_id}`.
+    Posts carry their counts; `GET /posts/{id}/reactions` lists who
+    reacted.
+  - **What is refused.** Filing a post under a category of another type or
+    an inactive one; deleting a category, or moving it to another type,
+    while live posts are filed under it.
 - **The website** reads these without signing in:
   - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
     `/public/category-types/{slug}`: active categories of active types only;
@@ -292,6 +345,10 @@ route uses any more is deleted with its grants. Permissions created through
   - `/public/lists/{category_slug}`: an active list with its active
     sublists, each with its active fields and items, every item's answers
     as `{field_key: value}`, typed. `search` filters the items.
+  - `/public/posts`, `/public/posts/{slug}` and
+    `/public/posts/{slug}/comments`: live posts of active categories
+    (`category` takes a slug and includes its subcategories), with complete
+    `seo` for the page's `<head>`, and approved comments with their replies.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

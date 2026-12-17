@@ -3,14 +3,15 @@
 A file cannot go to the trash while a live record shows it: the record would
 point at a file the library no longer lists. Deleted records do not count -
 they hold on to their references, and a permanent delete clears those
-through the foreign keys (`SET NULL` for a category's, menu item's or list
-item's image and a gallery's cover, `CASCADE` for a gallery's items).
+through the foreign keys (`SET NULL` for a category's, menu item's, list
+item's or post's image, a post's video and social image and a gallery's
+cover, `CASCADE` for a gallery's items).
 
 Every place a record can use a file is listed here, in one module, as the
 access registry lists every scoped model: a module that starts storing media
-adds its query below. A category's `image` custom fields and a list item's
-answers to `image` fields hold a URL rather than an id, so they are matched
-by the file's URL.
+adds its query below. A category's or post's `image` custom fields and a
+list item's answers to `image` fields hold a URL rather than an id, so they
+are matched by the file's URL.
 """
 
 import uuid
@@ -36,6 +37,9 @@ from app.modules.media.constants import MediaUsageKind
 from app.modules.media.models.media_file import MediaFile
 from app.modules.menus.constants import menu_label_key
 from app.modules.menus.models.menu import Menu
+from app.modules.posts.constants import post_label_key
+from app.modules.posts.models.post import Post
+from app.modules.posts.models.post_custom_field import PostCustomField
 from app.shared.access.enforcement import unscoped
 from app.shared.custom_fields.constants import FieldType
 
@@ -125,6 +129,39 @@ async def find_uses(session: AsyncSession, media: MediaFile) -> list[MediaUse]:
             )
             .distinct(),
             _by_slug(list_item_label_key),
+        ),
+        (
+            MediaUsageKind.POST_IMAGE,
+            select(Post.id, Post.title, Post.slug).where(
+                Post.image_media_id == media.id, Post.deleted_at.is_(None)
+            ),
+            _by_slug(post_label_key),
+        ),
+        (
+            MediaUsageKind.POST_VIDEO,
+            select(Post.id, Post.title, Post.slug).where(
+                Post.featured_video_media_id == media.id, Post.deleted_at.is_(None)
+            ),
+            _by_slug(post_label_key),
+        ),
+        (
+            MediaUsageKind.POST_OG_IMAGE,
+            select(Post.id, Post.title, Post.slug).where(
+                Post.og_image_media_id == media.id, Post.deleted_at.is_(None)
+            ),
+            _by_slug(post_label_key),
+        ),
+        (
+            MediaUsageKind.POST_FIELD,
+            select(Post.id, Post.title, Post.slug)
+            .join(PostCustomField, PostCustomField.post_id == Post.id)
+            .where(
+                PostCustomField.field_type == FieldType.IMAGE.value,
+                PostCustomField.value == media.url,
+                Post.deleted_at.is_(None),
+            )
+            .distinct(),
+            _by_slug(post_label_key),
         ),
     ]
 

@@ -22,6 +22,13 @@ from app.modules.media.routers import router as media_router
 from app.modules.menus.routers import public_router as public_menus_router
 from app.modules.menus.routers import router as menus_router
 from app.modules.permissions.routers import router as permissions_router
+from app.modules.posts.routers import (
+    my_post_comments_router,
+    my_post_reactions_router,
+    post_comments_router,
+    posts_router,
+    public_posts_router,
+)
 from app.modules.roles.routers import router as roles_router
 from app.modules.translations.routers import router as translations_router
 from app.modules.users.routers import router as users_router
@@ -51,3 +58,8 @@ api_router.include_router(lists_router)
 api_router.include_router(list_items_router)
 api_router.include_router(list_fields_router)
 api_router.include_router(public_lists_router)
+api_router.include_router(posts_router)
+api_router.include_router(post_comments_router)
+api_router.include_router(my_post_comments_router)
+api_router.include_router(my_post_reactions_router)
+api_router.include_router(public_posts_router)

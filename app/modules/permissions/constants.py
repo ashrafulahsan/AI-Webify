@@ -74,6 +74,8 @@ class PermissionAction(StrEnum):
     ASSIGN = "assign"
     IMPORT = "import"
     EXPORT = "export"
+    #: Take content live, pull it back, or retire it.
+    PUBLISH = "publish"
 
 
 class PermissionResource(StrEnum):
@@ -95,6 +97,10 @@ class PermissionResource(StrEnum):
     LIST = "list"
     #: A list's form: the fields its items answer.
     LIST_FIELD = "list_field"
+    POST = "post"
+    #: Moderating readers' comments on posts; writing one needs only an
+    #: account.
+    POST_COMMENT = "post_comment"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -119,6 +125,11 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.MENU: ["view", "create", "update", "delete"],
     PermissionResource.LIST: ["view", "create", "update", "delete"],
     PermissionResource.LIST_FIELD: ["view", "create", "update", "delete"],
+    # `publish` takes a post live, back to draft or into the archive: who
+    # writes need not be who decides what goes live.
+    PermissionResource.POST: ["view", "create", "update", "delete", "publish"],
+    # No create: any signed-in account comments, through `/my-post-comments`.
+    PermissionResource.POST_COMMENT: ["view", "update", "delete"],
 }
 
 
@@ -271,6 +282,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("menu", "view", "create", "update", "delete"),
         *_codes_for("list", "view", "create", "update", "delete"),
         *_codes_for("list_field", "view", "create", "update", "delete"),
+        *_codes_for("post", "view", "create", "update", "delete", "publish"),
+        *_codes_for("post_comment", "view", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -285,8 +298,10 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # and removing keys follows the code, which is for administrators. Files
     # content under categories, builds galleries, arranges the menus and
     # fills lists in too, but deleting one is an admin's call, and so is
-    # designing a list's form. Uploads freely, and tidies away their own
-    # uploads - `media.delete` at `own`, see DEFAULT_GRANT_SCOPES.
+    # designing a list's form. Writes posts and moderates their comments, but
+    # publishing and deleting are an admin's call. Uploads freely, and tidies
+    # away their own uploads - `media.delete` at `own`, see
+    # DEFAULT_GRANT_SCOPES.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
@@ -295,6 +310,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("menu", "view", "create", "update"),
         *_codes_for("list", "view", "create", "update"),
         *_codes_for("list_field", "view"),
+        *_codes_for("post", "view", "create", "update"),
+        *_codes_for("post_comment", "view", "update"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

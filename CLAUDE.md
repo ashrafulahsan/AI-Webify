@@ -60,7 +60,7 @@ Tests).
 
 ```
 app/core/         settings, async engine, security, i18n (Message), translation catalog, exceptions
-app/shared/       BaseRepository, response envelope, access control, activity-log service, custom fields
+app/shared/       BaseRepository, response envelope, access control, activity-log service, custom fields, seo
 app/modules/<m>/  models/ repositories/ schemas/ services/ routers/ permissions.py constants.py
 app/api/v1/router.py   mounts each module's router
 ```
@@ -113,6 +113,8 @@ app/api/v1/router.py   mounts each module's router
   - `labels.list_item.<slug>.title|description`, and
     `labels.list_field.<id_hex>.name`, keyed by id since a field has no
     slug;
+  - `labels.post.<slug>.title|excerpt|content`, plus the metadata's text:
+    `meta_title|meta_description|meta_keywords|og_title|og_description`;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -124,8 +126,8 @@ app/api/v1/router.py   mounts each module's router
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
-  galleries, library files, menu items, list items and fields) writes them
-  with `LabelWriter`:
+  galleries, library files, menu items, list items and fields, posts)
+  writes them with `LabelWriter`:
   `write()` the request language's text on create and update,
   `move_prefix()` when the slug changes, `remove_prefix()` when the row is
   deleted for good, then `publish()` after the commit. The row's `name` and `description` columns
@@ -199,7 +201,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are ten schema revisions and five data
+- **Revisions.** There are eleven schema revisions and six data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -217,6 +219,11 @@ The log is append-only.
     them; content-editor gets `list.view|create|update` and
     `list_field.view`, so it fills lists in but neither designs their
     forms nor deletes.
+  - **Sixth.** Seeds the Post Category type (pinned id, slug
+    `post-category`, en and bn labels), `post.*` (with the new `publish`
+    action) and `post_comment.*`. Admin gets all of them; content-editor
+    gets `post.view|create|update` and `post_comment.view|update`, so it
+    writes posts and moderates comments but neither publishes nor deletes.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -234,9 +241,9 @@ The log is append-only.
   record carries: `FieldType`, the limits, `CustomFieldInput` and
   `CustomFieldRead`, and `resolve_custom_fields()`, which checks a submitted
   set and turns it into rows of the owner's own model. A record saves its
-  whole set at once, through a `delete-orphan` relationship. Categories use
-  it; a new record type adds its own `<owner>_custom_fields` table with the
-  same columns.
+  whole set at once, through a `delete-orphan` relationship. Categories and
+  posts use it; a new record type adds its own `<owner>_custom_fields` table
+  with the same columns.
 - **Every uploaded file is a library row** (`media_files`, module
   `app/modules/media`). Records refer to a file by its id, never by a URL
   of their own: a category's `image_media_id`, a gallery's items and cover.
@@ -332,6 +339,51 @@ Ported from bwin's master CRUD, which bwin's admin panel calls "List".
   active sublists, each with active fields and items, answers as
   `{field_key: value}`, typed (`ListService.public_tree`).
 
+### Posts (`app/modules/posts`)
+
+Ported from bwin's blogs, without the blog/article `type`.
+
+- **A post is filed under a category** of the Post Category type, seeded
+  under `POST_CATEGORY_TYPE_ID`. `PostTaxonomy` finds the type by id, then
+  slug, and every write checks the category is of that type and active
+  (`resolve`); restores pass `active=False`.
+- **Publication is bwin's workflow.** A post is created as a draft;
+  `publish`, `unpublish` and `archive` have their own routes under
+  `post.publish`, and `status` is not in the update. A published post with
+  a future `published_at` is scheduled: `is_live` and the repository's
+  `live()` compare the date with now, so no job flips it. Publishing
+  without a date keeps the first one; a published post needs a new date.
+- **Featured video**: `featured_video_url` (a YouTube link, reduced to its
+  watch address by `video.youtube_id`) or `featured_video_media_id` (a
+  library video), never both: 422 when both are sent, and an update that
+  gives one clears the other.
+- **SEO and social** (`app/shared/seo`, ported from bwin):
+  `SEOFieldsMixin` adds the columns, `SEOInput` checks what an editor
+  sends (robots directives, canonical URL), `SEOValues` is what is
+  stored and `SEORead.resolve` fills every gap for a page. The text fields
+  are translated like the post's own.
+- **Custom fields, order, pictures** follow categories and lists:
+  `post_custom_fields` through `resolve_custom_fields`, `sort_order` from 0
+  per category with `reorder`, and `image_media_id` with the usual
+  choose/upload/clear routes. `usage.py` lists the picture, the library
+  video, the social image and `image` custom fields.
+- **Comments and reactions** are written by any signed-in account through
+  the `own_account()` routers `/my-post-comments` and `/my-post-reactions`,
+  and only on a live post of a visible category (`PostService.live_post`).
+  A comment is `pending` until approved, unless its author holds
+  `post_comment.update`; an author's edit sends it back. Replies go one
+  level deep. A reaction is one row per account and post, set by an
+  upsert, and not written to the activity log.
+- **Counts.** `PostService.attach_engagement` puts `reaction_counts` and
+  `comment_count` on the loaded rows for the response schemas, in two
+  grouped queries per page.
+- **Categories know about posts.** `CategoryService` refuses to delete a
+  category, or move it to another type, while live posts are filed under
+  it.
+- **The website** reads `/public/posts` (live posts of active categories;
+  `category` includes subcategories; `order=latest|manual`),
+  `/public/posts/{slug}` and `/public/posts/{slug}/comments`.
+
 ### psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -384,7 +436,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 90% when 92% was measured.
+  `fail_under` in `pyproject.toml`, which was 91% when 92.9% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -393,9 +445,11 @@ refuses a test file outside both folders.
   - translation keys go in the `qa.` namespace;
   - category types start with `qa-type-`, categories with `qa-cat-` and
     galleries with `qa-gal-`. A test navigation or list is a `qa-cat-`
-    category of the Menu or List Category type; `remove_test_categories()`
-    removes the menu items, list items (with their answers) and list fields
-    filed under one, and their labels, before the categories;
+    category of the Menu or List Category type, and a test post category
+    one of the Post Category type; `remove_test_categories()` removes the
+    menu items, list items (with their answers), list fields and posts
+    (with their comments and reactions) filed under one, and their labels,
+    before the categories;
   - uploaded files are named with `qa_file()`, so their names start with
     `qa-`. `remove_test_media()` and `remove_test_galleries()` in
     `support.py` delete the rows and labels; the bytes go to a temporary

@@ -27,7 +27,8 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
     """Exempt routes: sign-in, health, wording, the website's reads, own data.
 
     `/public/...` is what the website reads without signing in; a route
-    there must only ever return what any visitor may see.
+    there must only ever return what any visitor may see. `/my-...` acts on
+    the caller's own records: their activity, their comments and reactions.
     """
     exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
 
@@ -39,6 +40,8 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
                     f"{API}/health",
                     f"{API}/translations",
                     f"{API}/my-activity-logs",
+                    f"{API}/my-post-comments",
+                    f"{API}/my-post-reactions",
                     f"{API}/public/",
                 )
             ), f"{record.label} is exempt from permissions; should it be?"

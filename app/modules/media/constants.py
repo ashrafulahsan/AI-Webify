@@ -72,6 +72,12 @@ class MediaUsageKind(StrEnum):
     LIST_ITEM_IMAGE = "list_item_image"
     #: An `image` field of a list, answered with the file's URL.
     LIST_ITEM_FIELD = "list_item_field"
+    POST_IMAGE = "post_image"
+    POST_VIDEO = "post_video"
+    #: A post's social preview image.
+    POST_OG_IMAGE = "post_og_image"
+    #: An `image` custom field of a post, holding the file's URL.
+    POST_FIELD = "post_field"
 
 
 def media_type_label(media_type: str) -> "Message":
