@@ -53,6 +53,10 @@ as `bwin_apis`:
   notes the customer never sees, assignment, priority, escalation, a
   status lifecycle with a reopen window, merging duplicates, a rating once
   it is done, and the desk's reports and CSV export.
+- **Announcements** - the website's popup, header bar and footer bar, in
+  either language, as text or a library image with an optional button,
+  shown to guests and to chosen roles: one active per placement for each
+  audience, switched on and off by hand.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -175,9 +179,10 @@ app/
     notifications/ announcements, their recipients, and each account's own
     subscriptions/ the newsletter: signup, confirmation, unsubscribe, the list
     support/       support tickets: the thread, files, workflow and reports
+    announcements/ the website's popup, header and footer announcements
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: sixteen schema revisions, eleven data revisions
+alembic/         migrations: seventeen schema revisions, twelve data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -236,6 +241,8 @@ route uses any more is deleted with its grants. Permissions created through
 | `support_ticket_assignments`    | every handover, with its reason                                     |
 | `support_ticket_status_history` | every status move, with its remarks                                 |
 | `support_ticket_feedback`       | the requester's one rating of a finished ticket                     |
+| `announcements`                 | popup, header and footer bars: text or image, button; soft-deleted  |
+| `announcement_roles`            | the roles each announcement is shown to                             |
 | `alembic_version`               | the applied migration                                               |
 
 ## Categories, media, galleries, menus, lists, posts, settings and contact forms
@@ -563,6 +570,39 @@ and its trainer as an **agent**; the tables are `support_tickets` and
 - **Who.** Admins hold every `ticket.*` code; support all but
   `ticket.delete`; customers `ticket.view`, `ticket.create` and
   `ticket.reply` at `own`, as bwin's students.
+
+## Announcements
+
+Ported from bwin's announcements, in the tables `announcements` and
+`announcement_roles`.
+
+- **Writing** (`/api/v1/announcements`, `announcement.*`). An
+  announcement goes in the `popup`, `header` or `footer` and shows
+  `text` (its content) or an `image` from the media library, with an
+  optional button (text and link together) and a link on the image.
+  Links are paths or web, mail and phone addresses. The title, content
+  and button text are written in the request language. It is shown to
+  guests (`for_guests`), to the holders of the roles in `role_ids`, or
+  both; at least one.
+- **Switching on and off.** Saved switched off unless `is_active` says
+  otherwise; `POST /{id}/activate` and `/deactivate` (`409` when there
+  is nothing to do). Active, it needs what it shows. Each audience sees
+  one active announcement per placement: activating one switches off
+  any other in its placement that shares guests or a role, and logs it.
+- **The image.** `POST /{id}/image` uploads into the library (also needs
+  `media.create`), `PUT /{id}/image` takes a library image by id,
+  `DELETE /{id}/image` lets go of it (`409` while an active image
+  announcement shows it). The file stays in the library, and cannot go
+  to the trash while a live announcement shows it.
+- **Deleting.** `DELETE /{id}` switches it off as it goes;
+  `POST /{id}/restore` brings it back switched off.
+- **The website** (`GET /api/v1/public/announcements`) gets one
+  announcement per placement, or `null`: a guest the guests' ones, a
+  signed-in account those addressed to its roles (its highest role
+  wins, then the latest activation), in the reader's language. A
+  dismissal is the browser's to remember, by `id` and `updated_at`.
+- **Who.** Admins and content editors hold every `announcement.*`
+  code, as bwin's content manager does; support reads them.
 
 ## Tests
 

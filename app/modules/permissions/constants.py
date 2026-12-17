@@ -126,6 +126,9 @@ class PermissionResource(StrEnum):
     SUBSCRIPTION = "subscription"
     #: Support tickets: raising, answering and working them.
     TICKET = "ticket"
+    #: The website's popup, header and footer bars; reading the active
+    #: ones needs no account.
+    ANNOUNCEMENT = "announcement"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -187,6 +190,9 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
         "report",
         "delete",
     ],
+    # `update` also switches one on and off and changes its image. The
+    # website reads the active ones through `/public/announcements`.
+    PermissionResource.ANNOUNCEMENT: ["view", "create", "update", "delete"],
 }
 
 
@@ -357,6 +363,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("notification", "view", "create", "update", "delete"),
         *_codes_for("subscription", "view", "create", "update", "delete"),
         *_ALL_TICKET_CODES,
+        *_codes_for("announcement", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -365,7 +372,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # what was announced, so it can answer about it, but sends nothing. Looks
     # an address up on the newsletter's list when somebody asks about it.
     # Works the whole support desk, as in bwin, except deleting tickets,
-    # which is an admin's call.
+    # which is an admin's call. Sees the website's announcements, as it
+    # sees the notifications, to answer about them.
     "support": [
         *_codes_for("user", "view"),
         *_codes_for("activity_log", "view"),
@@ -374,6 +382,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("notification", "view"),
         *_codes_for("subscription", "view"),
         *[code for code in _ALL_TICKET_CODES if code != "ticket.delete"],
+        *_codes_for("announcement", "view"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding
@@ -385,8 +394,9 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # away their own uploads - `media.delete` at `own`, see
     # DEFAULT_GRANT_SCOPES. Site settings are an admin's, as in bwin. Reads
     # the contact inbox, as bwin's content manager does, but leaves working
-    # it to support. Runs the newsletter's list in full, deleting included,
-    # as bwin's content manager does.
+    # it to support. Runs the newsletter's list and the website's
+    # announcements in full, deleting included, as bwin's content manager
+    # does.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
@@ -399,6 +409,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("post_comment", "view", "update"),
         *_codes_for("inquiry", "view"),
         *_codes_for("subscription", "view", "create", "update", "delete"),
+        *_codes_for("announcement", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

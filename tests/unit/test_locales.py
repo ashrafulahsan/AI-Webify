@@ -23,6 +23,10 @@ from app.modules.activity_logs.models.activity_log import (
     ActivityModule,
     ActivityStatus,
 )
+from app.modules.announcements.constants import (
+    AnnouncementContentType,
+    AnnouncementPlacement,
+)
 from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
 from app.modules.categories.constants import CategoryStatus
 from app.modules.galleries.constants import GalleryStatus
@@ -166,6 +170,8 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.ticket_priority.{p}" for p in TicketPriority),
         *(f"labels.ticket_source.{s}" for s in TicketSource),
         *(f"labels.ticket_activity_type.{t}" for t in TicketActivityType),
+        *(f"labels.announcement_placement.{p}" for p in AnnouncementPlacement),
+        *(f"labels.announcement_content_type.{t}" for t in AnnouncementContentType),
         # The standard wording of what `NotificationManager.send_event` raises.
         *(
             event_text_key(event, field)
@@ -199,6 +205,10 @@ def _dynamic_keys() -> list[str]:
         "resources.support_ticket_assignment",
         "resources.support_ticket_feedback",
         "resources.support_ticket_status_history",
+        # An announcement and the row naming one of its roles; only the
+        # announcement is looked up by id.
+        "resources.announcement",
+        "resources.announcement_role",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

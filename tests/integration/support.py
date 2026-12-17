@@ -229,6 +229,32 @@ async def remove_test_notifications(session: AsyncSession) -> None:
     await session.commit()
 
 
+#: Prefix of the titles of the announcements tests write.
+QA_ANNOUNCEMENT_PREFIX = "qa-"
+
+
+async def remove_test_announcements(session: AsyncSession) -> None:
+    """Delete the announcements tests wrote (titles start `qa-`), deleted
+    ones included, with their labels. Their audience rows go with them,
+    through the foreign key."""
+    await session.execute(
+        text("""
+            DELETE FROM translations t USING announcements a
+            WHERE a.title LIKE :pattern
+              AND starts_with(
+                  t.key,
+                  'labels.announcement.' || replace(a.id::text, '-', '') || '.'
+              )
+            """),
+        {"pattern": f"{QA_ANNOUNCEMENT_PREFIX}%"},
+    )
+    await session.execute(
+        text("DELETE FROM announcements WHERE title LIKE :pattern"),
+        {"pattern": f"{QA_ANNOUNCEMENT_PREFIX}%"},
+    )
+    await session.commit()
+
+
 #: Prefix of the subjects of the support tickets tests raise.
 QA_TICKET_PREFIX = "qa-"
 

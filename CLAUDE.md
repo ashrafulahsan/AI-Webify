@@ -118,7 +118,9 @@ app/api/v1/router.py   mounts each module's router
   - `labels.setting.<key>.label|description`, and `.value` for a
     translatable setting; a key never changes, so nothing moves;
   - `labels.notification.<id_hex>.title|short_message|details_content`,
-    keyed by id since a notification has no slug;
+    keyed by id since a notification has no slug, and
+    `labels.announcement.<id_hex>.title|content|button_text` for the same
+    reason;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -131,7 +133,7 @@ app/api/v1/router.py   mounts each module's router
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
   galleries, library files, menu items, list items and fields, posts,
-  settings, notifications)
+  settings, notifications, announcements)
   writes them with `LabelWriter`:
   `write()` the request language's text on create and update,
   `move_prefix()` when the slug changes, `remove_prefix()` when the row is
@@ -160,7 +162,9 @@ app/api/v1/router.py   mounts each module's router
 - **Website reads live under `/public/`** (`/public/categories`): their own
   routers, marked `public()`, GET only, and returning only what any visitor
   may see (active records of active types). The route-access tests allow
-  `public()` there and refuse a write.
+  `public()` there and refuse a write. `/public/announcements` alone reads
+  an optional token (`OptionalUser`) to answer for the caller's roles; an
+  invalid one is a 401, and nothing is narrowed, since no guard ran.
 - **The public writes are `POST /contact-form` and the newsletter's
   `POST /newsletter/subscribe|confirm|unsubscribe`**: a visitor sending a
   contact form or managing a subscription, outside `/public/`. Instead of
@@ -215,7 +219,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are sixteen schema revisions and eleven data
+- **Revisions.** There are seventeen schema revisions and twelve data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -260,6 +264,9 @@ The log is append-only.
     (reopen window, attachment size, count and types; system, not public),
     and the Support Ticket category type (pinned id, slug
     `support-ticket`, en and bn labels) with five starting topics.
+  - **Twelfth.** Seeds `announcement.view|create|update|delete`:
+    super-admin, admin and content-editor all four (bwin's content
+    manager), support `view` (bwin's editor).
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -610,6 +617,37 @@ tables: `support_tickets` and its `messages`, `attachments`, `activities`,
   `CategoryService` refuses to delete a category, or move it to another
   type, while live tickets are filed under it.
 
+### Announcements (`app/modules/announcements`)
+
+Ported from bwin's announcements; the tables are `announcements` and
+`announcement_roles`.
+
+- **One active per placement and audience.** A constraint cannot say
+  that across two tables, so `_replace_active` does: whenever an
+  announcement is or stays active after a write, it takes a
+  transaction-level advisory lock on its placement and switches off,
+  whole, every other active one there sharing guests or any role, each
+  logged as `activity.announcements.replaced`. A delete switches it off,
+  so a restore cannot put a second one in front of an audience.
+- **The state is checked as it would be after the write**
+  (`check_announcement`): an audience, both halves of a button, and once
+  active what it shows (content, or `image_media_id`). Every problem
+  comes back at once in `errors`, each against its field.
+- **Text** (title, content, button text) is written in the request
+  language as labels. The columns hold the default language, or the
+  first language written when they are empty. Emptying a field empties
+  it in every language (`remove_prefix` on that key), since no content
+  or no button is the announcement's shape, not its wording.
+- **The image** is `image_media_id` (bwin's `image` path), with the
+  usual upload/choose/clear routes; `usage.py` lists it. Clearing it is
+  refused while an active `image` announcement shows it.
+- **The website** (`current_for`): a guest gets `for_guests` ones, a
+  signed-in account those addressed to a role it holds and never the
+  guest ones; its highest role wins a placement, then the latest
+  activation. A deleted role reaches nobody (`Announcement.roles`).
+- **Choosing roles needs `role.view`**, which content-editor lacks: it
+  writes announcements for guests, or for roles an admin set.
+
 ## psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -700,6 +738,9 @@ refuses a test file outside both folders.
     keys. A test that needs another customer uses a fresh `unique_email()`
     account; one that needs a ticket closed long ago moves that ticket's
     `closed_at`, never the reopen setting;
+  - announcements' titles start with `qa-`; `remove_test_announcements()`
+    deletes them with their labels (audience rows cascade). The tests
+    look role ids up as admin;
   - notifications' titles start with `qa-`; `remove_test_notifications()`
     deletes them with their labels (recipient rows cascade). A test that
     counts what an account received uses a fresh `unique_email()`

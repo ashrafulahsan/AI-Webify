@@ -4,9 +4,10 @@ A file cannot go to the trash while a live record shows it: the record would
 point at a file the library no longer lists. Deleted records do not count -
 they hold on to their references, and a permanent delete clears those
 through the foreign keys (`SET NULL` for a category's, menu item's, list
-item's, post's or notification's image, a post's video and social image, a
-gallery's cover and an image setting, `CASCADE` for a gallery's items). Settings are
-never soft-deleted, so an image setting holding a file always counts.
+item's, post's, notification's or announcement's image, a post's video and
+social image, a gallery's cover and an image setting, `CASCADE` for a
+gallery's items). Settings are never soft-deleted, so an image setting
+holding a file always counts.
 
 Every place a record can use a file is listed here, in one module, as the
 access registry lists every scoped model: a module that starts storing media
@@ -24,6 +25,8 @@ from sqlalchemy import null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import lookup_or
+from app.modules.announcements.constants import announcement_label_key
+from app.modules.announcements.models.announcement import Announcement
 from app.modules.categories.constants import category_label_key
 from app.modules.categories.models.category import Category
 from app.modules.categories.models.category_custom_field import CategoryCustomField
@@ -56,7 +59,8 @@ class MediaUse:
     kind: MediaUsageKind
     record_id: uuid.UUID
     name: str
-    #: None for a menu item or notification, which have no slug; a setting's
+    #: None for a menu item, notification or announcement, which have no
+    #: slug; a setting's
     #: key for a setting.
     slug: str | None
 
@@ -183,6 +187,14 @@ async def find_uses(session: AsyncSession, media: MediaFile) -> list[MediaUse]:
                 Notification.deleted_at.is_(None),
             ),
             lambda record_id, _slug: notification_label_key(record_id),
+        ),
+        (
+            MediaUsageKind.ANNOUNCEMENT_IMAGE,
+            select(Announcement.id, Announcement.title, null()).where(
+                Announcement.image_media_id == media.id,
+                Announcement.deleted_at.is_(None),
+            ),
+            lambda record_id, _slug: announcement_label_key(record_id),
         ),
     ]
 

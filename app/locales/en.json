@@ -66,7 +66,9 @@
     "support_ticket_activity": "Ticket activity",
     "support_ticket_assignment": "Ticket assignment",
     "support_ticket_feedback": "Ticket feedback",
-    "support_ticket_status_history": "Status change"
+    "support_ticket_status_history": "Status change",
+    "announcement": "Announcement",
+    "announcement_role": "Announcement role"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -499,6 +501,17 @@
       "attachment_uploaded": "Attached {file} to ticket {ticket_no}.",
       "attachment_removed": "Removed {file} from ticket {ticket_no}.",
       "exported": "Exported {count} of {total} support tickets."
+    },
+    "announcements": {
+      "created": "Created the announcement {announcement}.",
+      "updated": "Updated the announcement {announcement}.",
+      "activated": "Activated the announcement {announcement}.",
+      "deactivated": "Deactivated the announcement {announcement}.",
+      "replaced": "Deactivated the announcement {announcement}: replaced by {replacement}.",
+      "image_updated": "Changed the image of the announcement {announcement}.",
+      "image_removed": "Removed the image of the announcement {announcement}.",
+      "deleted": "Deleted the announcement {announcement}.",
+      "restored": "Restored the announcement {announcement}."
     }
   },
   "labels": {
@@ -541,7 +554,8 @@
       "inquiry": "contact inquiries",
       "notification": "notifications",
       "subscription": "newsletter subscriptions",
-      "ticket": "support tickets"
+      "ticket": "support tickets",
+      "announcement": "announcements"
     },
     "permission_group": {
       "user": "Users",
@@ -561,7 +575,8 @@
       "inquiry": "Contact inquiries",
       "notification": "Notifications",
       "subscription": "Newsletter",
-      "ticket": "Support tickets"
+      "ticket": "Support tickets",
+      "announcement": "Announcements"
     },
     "permission": {
       "user": {
@@ -849,6 +864,20 @@
         "delete": {
           "description": "Delete and restore support tickets."
         }
+      },
+      "announcement": {
+        "view": {
+          "description": "See the website's announcements, active or not."
+        },
+        "create": {
+          "description": "Write announcements for the website's popup, header and footer."
+        },
+        "update": {
+          "description": "Change announcements and their images, and switch them on and off."
+        },
+        "delete": {
+          "description": "Delete and restore announcements."
+        }
       }
     },
     "role": {
@@ -941,7 +970,8 @@
       "inquiries": "Contact inquiries",
       "notifications": "Notifications",
       "subscriptions": "Newsletter",
-      "support": "Support tickets"
+      "support": "Support tickets",
+      "announcements": "Announcements"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -1022,7 +1052,8 @@
       "post_og_image": "Post social image",
       "post_field": "Post image field",
       "setting_image": "Site setting image",
-      "notification_image": "Notification image"
+      "notification_image": "Notification image",
+      "announcement_image": "Announcement image"
     },
     "gallery_status": {
       "active": "Active",
@@ -1152,6 +1183,15 @@
       "reopened": "Reopened",
       "merged": "Merged",
       "feedback_submitted": "Rated"
+    },
+    "announcement_placement": {
+      "popup": "Popup",
+      "header": "Header bar",
+      "footer": "Footer bar"
+    },
+    "announcement_content_type": {
+      "text": "Text",
+      "image": "Image"
     }
   },
   "media": {
@@ -1579,5 +1619,29 @@
       "merged_from": "Ticket {ticket_no} was merged into this one.",
       "feedback_submitted": "The requester rated the support {rating} out of 5."
     }
+  },
+  "announcements": {
+    "announcements_fetched": "Announcements fetched.",
+    "announcement_fetched": "Announcement fetched.",
+    "announcement_created": "Announcement created.",
+    "announcement_updated": "Announcement updated.",
+    "announcement_activated": "Announcement activated.",
+    "announcement_deactivated": "Announcement deactivated.",
+    "image_updated": "Announcement image updated.",
+    "image_removed": "Announcement image removed.",
+    "announcement_deleted": "Announcement deleted.",
+    "announcement_restored": "Announcement restored.",
+    "active_fetched": "Announcements fetched.",
+    "invalid": "The announcement can't be saved like this.",
+    "audience_required": "Choose an audience: guests, or at least one role.",
+    "button_link_required": "The button needs a link.",
+    "button_text_required": "The button needs a label.",
+    "content_required": "An active text announcement needs content.",
+    "image_required": "An active image announcement needs an image.",
+    "already_active": "'{announcement}' is already active.",
+    "not_active": "'{announcement}' isn't active.",
+    "image_in_use": "'{announcement}' is active and its image is what it shows. Deactivate it first, or choose a replacement.",
+    "unknown_roles": "These roles don't exist: {ids}.",
+    "unknown_role": "Role {id} not found."
   }
 }

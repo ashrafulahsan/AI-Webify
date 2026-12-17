@@ -5,6 +5,10 @@ from fastapi import APIRouter
 from app.api.v1 import health
 from app.modules.activity_logs.routers import my_router as my_activity_logs_router
 from app.modules.activity_logs.routers import router as activity_logs_router
+from app.modules.announcements.routers import (
+    public_router as public_announcements_router,
+)
+from app.modules.announcements.routers import router as announcements_router
 from app.modules.auth.routers import router as auth_router
 from app.modules.categories.routers import public_router as public_categories_router
 from app.modules.categories.routers import (
@@ -84,6 +88,8 @@ api_router.include_router(notifications_router)
 api_router.include_router(my_notifications_router)
 api_router.include_router(subscriptions_router)
 api_router.include_router(newsletter_router)
+api_router.include_router(announcements_router)
+api_router.include_router(public_announcements_router)
 # The desk's routes before the shared ones, as bwin mounts them: the shared
 # `/support/tickets/{ticket_id}` must not shadow a fixed path.
 api_router.include_router(support_admin_router)

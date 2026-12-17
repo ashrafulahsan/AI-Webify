@@ -142,6 +142,8 @@ class ActivityModule(StrEnum):
     SUBSCRIPTIONS = "subscriptions"
     #: The support desk's tickets; named after the module, as in bwin.
     SUPPORT = "support"
+    #: The website's popup, header and footer bars.
+    ANNOUNCEMENTS = "announcements"
     SYSTEM = "system"
 
 

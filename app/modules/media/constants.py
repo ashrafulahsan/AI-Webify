@@ -82,6 +82,8 @@ class MediaUsageKind(StrEnum):
     SETTING_IMAGE = "setting_image"
     #: A notification's picture.
     NOTIFICATION_IMAGE = "notification_image"
+    #: The image an announcement shows.
+    ANNOUNCEMENT_IMAGE = "announcement_image"
 
 
 def media_type_label(media_type: str) -> "Message":

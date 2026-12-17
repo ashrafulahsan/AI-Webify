@@ -66,7 +66,9 @@
     "support_ticket_activity": "টিকিটের কার্যকলাপ",
     "support_ticket_assignment": "টিকিটের বরাদ্দ",
     "support_ticket_feedback": "টিকিটের মতামত",
-    "support_ticket_status_history": "অবস্থা পরিবর্তন"
+    "support_ticket_status_history": "অবস্থা পরিবর্তন",
+    "announcement": "ঘোষণা",
+    "announcement_role": "ঘোষণার রোল"
   },
   "validation": {
     "invalid": "এই মানটি সঠিক নয়।",
@@ -499,6 +501,17 @@
       "attachment_uploaded": "টিকিট {ticket_no}-এ {file} সংযুক্ত করা হয়েছে।",
       "attachment_removed": "টিকিট {ticket_no} থেকে {file} সরানো হয়েছে।",
       "exported": "{total}টি সাপোর্ট টিকিটের মধ্যে {count}টি এক্সপোর্ট করা হয়েছে।"
+    },
+    "announcements": {
+      "created": "{announcement} ঘোষণাটি তৈরি করা হয়েছে।",
+      "updated": "{announcement} ঘোষণাটি হালনাগাদ করা হয়েছে।",
+      "activated": "{announcement} ঘোষণাটি চালু করা হয়েছে।",
+      "deactivated": "{announcement} ঘোষণাটি বন্ধ করা হয়েছে।",
+      "replaced": "{announcement} ঘোষণাটি বন্ধ করা হয়েছে: এর জায়গায় এসেছে {replacement}।",
+      "image_updated": "{announcement} ঘোষণার ছবি বদলানো হয়েছে।",
+      "image_removed": "{announcement} ঘোষণার ছবি সরানো হয়েছে।",
+      "deleted": "{announcement} ঘোষণাটি মুছে ফেলা হয়েছে।",
+      "restored": "{announcement} ঘোষণাটি পুনরুদ্ধার করা হয়েছে।"
     }
   },
   "labels": {
@@ -541,7 +554,8 @@
       "inquiry": "যোগাযোগের বার্তা",
       "notification": "নোটিফিকেশন",
       "subscription": "নিউজলেটার সাবস্ক্রিপশন",
-      "ticket": "সাপোর্ট টিকিট"
+      "ticket": "সাপোর্ট টিকিট",
+      "announcement": "ঘোষণা"
     },
     "permission_group": {
       "user": "ব্যবহারকারী",
@@ -561,7 +575,8 @@
       "inquiry": "যোগাযোগের বার্তা",
       "notification": "নোটিফিকেশন",
       "subscription": "নিউজলেটার",
-      "ticket": "সাপোর্ট টিকিট"
+      "ticket": "সাপোর্ট টিকিট",
+      "announcement": "ঘোষণা"
     },
     "permission": {
       "user": {
@@ -849,6 +864,20 @@
         "delete": {
           "description": "সাপোর্ট টিকিট মুছে ফেলা ও পুনরুদ্ধার করা।"
         }
+      },
+      "announcement": {
+        "view": {
+          "description": "ওয়েবসাইটের ঘোষণাগুলো দেখা, চালু থাকুক বা না থাকুক।"
+        },
+        "create": {
+          "description": "ওয়েবসাইটের পপআপ, হেডার ও ফুটারের জন্য ঘোষণা লেখা।"
+        },
+        "update": {
+          "description": "ঘোষণা ও তার ছবি বদলানো, এবং ঘোষণা চালু ও বন্ধ করা।"
+        },
+        "delete": {
+          "description": "ঘোষণা মুছে ফেলা ও পুনরুদ্ধার করা।"
+        }
       }
     },
     "role": {
@@ -941,7 +970,8 @@
       "inquiries": "যোগাযোগের বার্তা",
       "notifications": "নোটিফিকেশন",
       "subscriptions": "নিউজলেটার",
-      "support": "সাপোর্ট টিকিট"
+      "support": "সাপোর্ট টিকিট",
+      "announcements": "ঘোষণা"
     },
     "activity_status": {
       "success": "সফল",
@@ -1022,7 +1052,8 @@
       "post_og_image": "পোস্টের সোশ্যাল ছবি",
       "post_field": "পোস্টের ছবির ফিল্ড",
       "setting_image": "সাইট সেটিংয়ের ছবি",
-      "notification_image": "নোটিফিকেশনের ছবি"
+      "notification_image": "নোটিফিকেশনের ছবি",
+      "announcement_image": "ঘোষণার ছবি"
     },
     "gallery_status": {
       "active": "সক্রিয়",
@@ -1152,6 +1183,15 @@
       "reopened": "পুনরায় খোলা",
       "merged": "একত্রীকরণ",
       "feedback_submitted": "মূল্যায়ন"
+    },
+    "announcement_placement": {
+      "popup": "পপআপ",
+      "header": "হেডার বার",
+      "footer": "ফুটার বার"
+    },
+    "announcement_content_type": {
+      "text": "লেখা",
+      "image": "ছবি"
     }
   },
   "media": {
@@ -1579,5 +1619,29 @@
       "merged_from": "টিকিট {ticket_no} এই টিকিটের সাথে একত্র করা হয়েছে।",
       "feedback_submitted": "অনুরোধকারী সাপোর্টকে ৫-এর মধ্যে {rating} দিয়েছেন।"
     }
+  },
+  "announcements": {
+    "announcements_fetched": "ঘোষণাগুলো আনা হয়েছে।",
+    "announcement_fetched": "ঘোষণাটি আনা হয়েছে।",
+    "announcement_created": "ঘোষণাটি তৈরি হয়েছে।",
+    "announcement_updated": "ঘোষণাটি হালনাগাদ হয়েছে।",
+    "announcement_activated": "ঘোষণাটি চালু করা হয়েছে।",
+    "announcement_deactivated": "ঘোষণাটি বন্ধ করা হয়েছে।",
+    "image_updated": "ঘোষণার ছবি হালনাগাদ হয়েছে।",
+    "image_removed": "ঘোষণার ছবি সরানো হয়েছে।",
+    "announcement_deleted": "ঘোষণাটি মুছে ফেলা হয়েছে।",
+    "announcement_restored": "ঘোষণাটি পুনরুদ্ধার করা হয়েছে।",
+    "active_fetched": "ঘোষণাগুলো আনা হয়েছে।",
+    "invalid": "ঘোষণাটি এভাবে সংরক্ষণ করা যাবে না।",
+    "audience_required": "দর্শক বেছে নিন: অতিথি, অথবা অন্তত একটি রোল।",
+    "button_link_required": "বাটনের একটি লিংক দরকার।",
+    "button_text_required": "বাটনের একটি লেখা দরকার।",
+    "content_required": "চালু থাকা লেখার ঘোষণায় বিষয়বস্তু থাকতে হবে।",
+    "image_required": "চালু থাকা ছবির ঘোষণায় একটি ছবি থাকতে হবে।",
+    "already_active": "'{announcement}' ইতিমধ্যে চালু আছে।",
+    "not_active": "'{announcement}' চালু নেই।",
+    "image_in_use": "'{announcement}' চালু আছে এবং এর ছবিটিই দেখানো হচ্ছে। আগে এটি বন্ধ করুন, অথবা অন্য একটি ছবি বেছে নিন।",
+    "unknown_roles": "এই রোলগুলোর অস্তিত্ব নেই: {ids}।",
+    "unknown_role": "রোল {id} পাওয়া যায়নি।"
   }
 }
