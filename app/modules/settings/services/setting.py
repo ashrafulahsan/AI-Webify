@@ -157,6 +157,16 @@ class SettingService:
         value = typed_value(SettingType.INTEGER, setting.value) if setting else None
         return value if isinstance(value, int) else default
 
+    async def text(self, key: str, default: str) -> str:
+        """A text setting's value for the application's own use, trimmed.
+
+        `default` when the setting is missing or blank, for the reason
+        `integer` gives.
+        """
+        setting = await self.repository.get_by_key(key)
+        value = (setting.value or "").strip() if setting else ""
+        return value or default
+
     async def list_public(self) -> list[Setting]:
         """Every setting visitors may see."""
         return await self.repository.list_public()

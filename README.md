@@ -44,6 +44,10 @@ as `bwin_apis`:
   roles or to chosen accounts, in either language, scheduled or at once,
   with a picture from the library; how far each reached; and every
   account's own list, badge, reads and archive.
+- **Newsletter** - the website's signup with confirmed opt-in, a one-click
+  unsubscribe link, and the list for staff: search and filters, counts,
+  addresses added, confirmed, unsubscribed or retired by hand, and a rate
+  limit per connection.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -164,9 +168,10 @@ app/
     settings/      site settings and what the website reads of them
     inquiries/     the contact forms' submissions and the inbox
     notifications/ announcements, their recipients, and each account's own
+    subscriptions/ the newsletter: signup, confirmation, unsubscribe, the list
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: fourteen schema revisions, nine data revisions
+alembic/         migrations: fifteen schema revisions, ten data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -217,6 +222,7 @@ route uses any more is deleted with its grants. Permissions created through
 | `contact_inquiries`       | contact form submissions and their handling; soft-deleted     |
 | `notifications`           | announcements: text, audience, schedule, totals; soft-deleted |
 | `notification_recipients` | one per account reached: read, viewed, archived               |
+| `subscriptions`           | newsletter addresses: status, consent, language; soft-deleted |
 | `alembic_version`         | the applied migration                                         |
 
 ## Categories, media, galleries, menus, lists, posts, settings and contact forms
@@ -456,6 +462,40 @@ Ported from bwin's notifications, in the tables `notifications` and
   (`notifications.events.<event>.*`), in every language, inside the
   caller's transaction; it never commits and never raises. Nothing calls
   it yet, as in bwin.
+
+## Newsletter
+
+Ported from bwin's subscriptions, in a table named `subscriptions`.
+
+- **Signing up** (`/api/v1/newsletter`, open to anyone).
+  - `POST /newsletter/subscribe` takes an address, an optional name and
+    `source` (where on the website the form was) and the language to
+    write in (the request's by default). The address is `pending` until
+    its confirmation link is followed; only the link's digest is stored.
+  - **The reply is one sentence** whether the address is new, already on
+    the list, or asking again within a minute of its last link, so the
+    form cannot be used to test which addresses are known. A connection
+    signing up more than the `newsletter` settings allow (five in fifteen
+    minutes) gets `429`, counted alike whatever came of each signup.
+  - `POST /newsletter/confirm` spends the link's token (once, within seven
+    days); `POST /newsletter/unsubscribe` honours the token in every
+    message's footer, which never expires and is derived from the
+    subscription's id rather than stored. Unsubscribing twice is fine.
+  - The links open the website's pages named by the
+    `newsletter_confirm_path` and `newsletter_unsubscribe_path` settings,
+    after `FRONTEND_URL`. Webify sends no email yet: outside production
+    the confirmation link is written to the log.
+- **The list** (`/api/v1/subscriptions`, `subscription.*`). Search and
+  filters (status, source, language, mailable only),
+  `GET /subscriptions/statistics`, `GET /subscriptions/{id}` and
+  `GET /subscriptions/by-email/{email}` (deleted rows on request).
+  `POST` adds an address already confirmed and sends nothing;
+  `PATCH /{id}` corrects the address, name, source or language. The
+  status moves only through `POST /{id}/subscribe`, `/unsubscribe` and
+  `/bounced`, each logged. `DELETE` and `POST /{id}/restore`: a
+  deleted row still holds its address, and signing up again revives it.
+- **Who.** Admins and content editors hold every `subscription.*` code,
+  as bwin's content manager does; support reads the list.
 
 ## Tests
 

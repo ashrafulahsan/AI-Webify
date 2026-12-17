@@ -47,6 +47,7 @@ from app.modules.permissions.constants import (
 from app.modules.posts.constants import CommentStatus, PostStatus, ReactionType
 from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
 from app.modules.settings.constants import SettingGroup, SettingType
+from app.modules.subscriptions.constants import SubscriptionStatus
 from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
 from app.modules.users.constants import AuthProvider, UserStatus
 from app.shared.custom_fields.constants import FieldType, field_type_label_key
@@ -154,6 +155,7 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.notification_type.{t}" for t in NotificationType),
         *(f"labels.notification_delivery.{d}" for d in DeliveryType),
         *(f"labels.notification_priority.{p}" for p in NotificationPriority),
+        *(f"labels.subscription_status.{s}" for s in SubscriptionStatus),
         # The standard wording of what `NotificationManager.send_event` raises.
         *(
             event_text_key(event, field)
@@ -177,6 +179,7 @@ def _dynamic_keys() -> list[str]:
         # A recipient's own row, not found as `notification`, never named,
         # but `get_or_raise` could.
         "resources.notification_recipient",
+        "resources.subscription",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

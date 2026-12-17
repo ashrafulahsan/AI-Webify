@@ -107,6 +107,8 @@ class PermissionResource(StrEnum):
     INQUIRY = "inquiry"
     #: Announcements to accounts; reading one's own needs only an account.
     NOTIFICATION = "notification"
+    #: The newsletter's list of addresses; signing up needs no account.
+    SUBSCRIPTION = "subscription"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -144,6 +146,10 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     # `create` sends one; bwin's `send`, which no route used, was left out.
     # Reading one's own goes through `/my-notifications`, on any account.
     PermissionResource.NOTIFICATION: ["view", "create", "update", "delete"],
+    # `create` adds an address already confirmed; `update` also confirms,
+    # unsubscribes or retires one by hand. Signing up, confirming and
+    # unsubscribing through `/newsletter` need no account.
+    PermissionResource.SUBSCRIPTION: ["view", "create", "update", "delete"],
 }
 
 
@@ -301,18 +307,21 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("setting", "view", "create", "update", "delete"),
         *_codes_for("inquiry", "view", "update", "delete"),
         *_codes_for("notification", "view", "create", "update", "delete"),
+        *_codes_for("subscription", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
     # changing nothing there. Works the contact inbox, as in bwin: reads
     # inquiries and moves them along, but deleting is an admin's call. Sees
-    # what was announced, so it can answer about it, but sends nothing.
+    # what was announced, so it can answer about it, but sends nothing. Looks
+    # an address up on the newsletter's list when somebody asks about it.
     "support": [
         *_codes_for("user", "view"),
         *_codes_for("activity_log", "view"),
         *_codes_for("translation", "view"),
         *_codes_for("inquiry", "view", "update"),
         *_codes_for("notification", "view"),
+        *_codes_for("subscription", "view"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding
@@ -324,7 +333,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # away their own uploads - `media.delete` at `own`, see
     # DEFAULT_GRANT_SCOPES. Site settings are an admin's, as in bwin. Reads
     # the contact inbox, as bwin's content manager does, but leaves working
-    # it to support.
+    # it to support. Runs the newsletter's list in full, deleting included,
+    # as bwin's content manager does.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
@@ -336,6 +346,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("post", "view", "create", "update"),
         *_codes_for("post_comment", "view", "update"),
         *_codes_for("inquiry", "view"),
+        *_codes_for("subscription", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

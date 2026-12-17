@@ -191,6 +191,17 @@ async def remove_test_inquiries(session: AsyncSession) -> None:
     await session.commit()
 
 
+async def remove_test_subscriptions(session: AsyncSession) -> None:
+    """Delete the newsletter subscriptions tests made: `unique_email()`
+    addresses, deleted ones included. Their activity entries stay: the log is
+    append-only, and each test signs up from an address of its own."""
+    await session.execute(
+        text("DELETE FROM subscriptions WHERE email LIKE :pattern"),
+        {"pattern": f"%@{TEST_EMAIL_DOMAIN}"},
+    )
+    await session.commit()
+
+
 #: Prefix of the titles of the notifications tests send.
 QA_NOTIFICATION_PREFIX = "qa-"
 

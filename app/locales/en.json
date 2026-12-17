@@ -58,7 +58,8 @@
     "setting": "Setting",
     "contact_inquiry": "Contact inquiry",
     "notification": "Notification",
-    "notification_recipient": "Notification recipient"
+    "notification_recipient": "Notification recipient",
+    "subscription": "Subscription"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -454,6 +455,21 @@
       "all_read": "Marked {count} notification(s) read.",
       "archived": "Archived the notification {notification}.",
       "unarchived": "Took the notification {notification} out of the archive."
+    },
+    "subscriptions": {
+      "requested": "{email} asked to join the newsletter.",
+      "requested_again": "{email} asked to join the newsletter again.",
+      "request_ignored_subscribed": "A signup came for {email}, already on the list; nothing was sent.",
+      "request_ignored_recent": "A signup came for {email} moments after its last link; nothing was sent.",
+      "confirmed": "{email} confirmed the subscription.",
+      "unsubscribed": "{email} unsubscribed.",
+      "created": "Added {email} to the newsletter.",
+      "updated": "Corrected the subscription of {email}.",
+      "confirmed_by_hand": "Confirmed {email} by hand.",
+      "unsubscribed_on_request": "Unsubscribed {email} on request.",
+      "marked_bounced": "Marked {email} as bouncing.",
+      "deleted": "Deleted the subscription of {email}.",
+      "restored": "Restored the subscription of {email}."
     }
   },
   "labels": {
@@ -485,7 +501,8 @@
       "post_comment": "post comments",
       "setting": "settings",
       "inquiry": "contact inquiries",
-      "notification": "notifications"
+      "notification": "notifications",
+      "subscription": "newsletter subscriptions"
     },
     "permission_group": {
       "user": "Users",
@@ -503,7 +520,8 @@
       "post_comment": "Post comments",
       "setting": "Settings",
       "inquiry": "Contact inquiries",
-      "notification": "Notifications"
+      "notification": "Notifications",
+      "subscription": "Newsletter"
     },
     "permission": {
       "user": {
@@ -726,6 +744,20 @@
         "delete": {
           "description": "Withdraw and restore notifications."
         }
+      },
+      "subscription": {
+        "view": {
+          "description": "See the newsletter's list and its counts."
+        },
+        "create": {
+          "description": "Add addresses to the newsletter, already confirmed."
+        },
+        "update": {
+          "description": "Correct subscriptions, and confirm, unsubscribe or retire an address by hand."
+        },
+        "delete": {
+          "description": "Delete and restore subscriptions."
+        }
       }
     },
     "role": {
@@ -788,7 +820,9 @@
       "publish": "Publish",
       "unpublish": "Unpublish",
       "archive": "Archive",
-      "read": "Read"
+      "read": "Read",
+      "subscribe": "Subscribe",
+      "unsubscribe": "Unsubscribe"
     },
     "activity_module": {
       "auth": "Authentication",
@@ -805,7 +839,8 @@
       "posts": "Posts",
       "settings": "Settings",
       "inquiries": "Contact inquiries",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "subscriptions": "Newsletter"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -940,7 +975,8 @@
       "footer": "Footer",
       "seo": "Search & analytics",
       "appearance": "Appearance",
-      "contact_form": "Contact form"
+      "contact_form": "Contact form",
+      "newsletter": "Newsletter"
     },
     "inquiry_status": {
       "new": "New",
@@ -970,6 +1006,12 @@
       "normal": "Normal",
       "high": "High",
       "urgent": "Urgent"
+    },
+    "subscription_status": {
+      "pending": "Awaiting confirmation",
+      "subscribed": "Subscribed",
+      "unsubscribed": "Unsubscribed",
+      "bounced": "Bouncing"
     }
   },
   "media": {
@@ -1264,5 +1306,29 @@
         "short_message": "{post} has been published."
       }
     }
+  },
+  "subscriptions": {
+    "subscribe_requested": "Thanks. If that address still needs confirming, a link is on its way.",
+    "confirmed": "Your subscription is confirmed.",
+    "unsubscribed": "You have been unsubscribed.",
+    "rate_limited": "Too many signups have come from this connection. Please try again shortly.",
+    "confirmation_link_invalid": "That confirmation link is not valid, or has been used already.",
+    "confirmation_link_expired": "That confirmation link has expired. Please sign up again.",
+    "unsubscribe_link_invalid": "That unsubscribe link is not valid.",
+    "subscriptions_fetched": "Subscriptions fetched.",
+    "statistics_fetched": "Subscription counts fetched.",
+    "subscription_fetched": "Subscription fetched.",
+    "subscription_created": "Subscription added.",
+    "subscription_updated": "Subscription updated.",
+    "subscription_confirmed": "Subscription confirmed.",
+    "subscription_unsubscribed": "Address unsubscribed.",
+    "subscription_bounced": "Address marked as bouncing.",
+    "subscription_deleted": "Subscription deleted.",
+    "subscription_restored": "Subscription restored.",
+    "email_taken": "'{email}' is already on the list.",
+    "email_in_trash": "'{email}' belongs to a deleted subscription. Restore that one instead.",
+    "already_subscribed": "'{email}' is already subscribed.",
+    "already_unsubscribed": "'{email}' is already unsubscribed.",
+    "already_bounced": "'{email}' is already marked as bouncing."
   }
 }

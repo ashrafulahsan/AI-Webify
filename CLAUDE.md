@@ -161,9 +161,12 @@ app/api/v1/router.py   mounts each module's router
   routers, marked `public()`, GET only, and returning only what any visitor
   may see (active records of active types). The route-access tests allow
   `public()` there and refuse a write.
-- **The one public write is `POST /contact-form`**, a visitor sending a
-  contact form: outside `/public/`, rate limited instead of guarded. The
-  route-access tests allow it by name and refuse any other.
+- **The public writes are `POST /contact-form` and the newsletter's
+  `POST /newsletter/subscribe|confirm|unsubscribe`**: a visitor sending a
+  contact form or managing a subscription, outside `/public/`. Instead of
+  a permission, the two forms are rate limited per connection and the
+  other two need a link's token. The route-access tests allow these four
+  by name and refuse any other.
 - **Permission codes are `resource.action`, and the `permissions` table
   follows the routes.** It is synced at every startup
   (`PermissionService.sync_system_permissions`):
@@ -209,7 +212,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are fourteen schema revisions and nine data
+- **Revisions.** There are fifteen schema revisions and ten data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -243,6 +246,11 @@ The log is append-only.
   - **Ninth.** Seeds `notification.view|create|update|delete`:
     super-admin and admin all four, support `view`, content-editor none,
     as in bwin less its unused `notification.send`.
+  - **Tenth.** Seeds `subscription.view|create|update|delete`
+    (super-admin, admin and content-editor all four, as bwin's content
+    manager; support `view`) and the newsletter's four settings in the
+    `newsletter` group, system and not public: the confirmation and
+    unsubscribe pages (`url`) and the signup's rate limit.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -427,7 +435,9 @@ Ported from bwin's settings; the table is `settings`.
   writes nothing.
 - **The API reads few settings**: the website reads the rest. The contact
   form's rate limit reads two through `SettingService.integer`, which falls
-  back to a default when one is missing or no longer a number. bwin's
+  back to a default when one is missing or no longer a number; the
+  newsletter reads its rate limit the same way and its two pages through
+  `SettingService.text` (blank is the default). bwin's
   integration groups (SMTP, social sign-in, payments, Zoom, Google
   Translate) were left out because webify has none of those features;
   `.env` still configures auth (`FRONTEND_URL`, device limits).
@@ -495,7 +505,42 @@ Ported from bwin's notifications; the tables are `notifications` and
   caller commits, then calls `manager.publish()` for the labels. Nothing
   calls it yet.
 
-### psycopg and SQLAlchemy quirks
+### Newsletter (`app/modules/subscriptions`)
+
+Ported from bwin's subscriptions; the table is `subscriptions`.
+
+- **Confirmed opt-in.** A website signup is `pending` until its link is
+  followed (`confirm`); only the token's SHA-256 is stored, spent once,
+  seven days at most. The unsubscribe token is an HMAC of the row's id
+  under `SECRET_KEY` (`tokens.py`): derived, so any send can put it in a
+  footer, never stored, never expiring; rotating the secret voids them.
+- **The signup reveals nothing.** `subscribe` returns nothing in every
+  case and the route one fixed sentence: an address on the list is sent
+  nothing, a repeat within `SUBSCRIPTION_CONFIRMATION_COOLDOWN` is sent
+  nothing, and anything else (pending, unsubscribed, bounced, deleted)
+  goes back to `pending` with a fresh link. Each case leaves an activity
+  entry, and the rate limit (`newsletter_rate_limit_*` settings) counts
+  those entries per `X-Forwarded-For` address (`SIGNUP_ACTIVITY_KEYS`),
+  not rows: counting rows would let a caller tell a subscribed address
+  from the rest. A new address is inserted with `ON CONFLICT DO NOTHING`,
+  so two simultaneous signups make one row.
+- **The address is unique across deleted rows**, as in bwin: a deleted
+  row still holds it, a signup revives it, an admin `POST` is refused
+  with `subscriptions.email_in_trash`, and its unsubscribe link still
+  works.
+- **Status moves only through transitions** (`confirm`, `unsubscribe`,
+  and by hand `/subscribe`, `/unsubscribe`, `/bounced`), each logged; a
+  move to where it already is is `409`. `PATCH` corrects the address,
+  name, source and language and writes nothing that changes nothing.
+  `is_mailable` (live and in `MAILABLE_STATUSES`) is who a send reaches.
+- **`language`** is the language to write to the address in, the
+  request's at signup; bwin had no such column.
+- **Delivery.** Webify sends no mail: `delivery.py` logs the
+  confirmation link outside production, behind `ConfirmationLinkSender`,
+  as password recovery does. Nothing sends to the list yet;
+  `SubscriptionService.unsubscribe_link` is what a send would use.
+
+## psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
   `ON CONFLICT DO NOTHING`. Count written rows with
@@ -547,7 +592,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 92% when 93.2% was measured.
+  `fail_under` in `pyproject.toml`, which was 93% when 94.1% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -572,6 +617,10 @@ refuses a test file outside both folders.
     `remove_test_inquiries()` deletes, and each test sends from an
     `X-Forwarded-For` address of its own, so the rate limit counts its
     submissions alone;
+  - newsletter subscriptions use `unique_email()` addresses, which
+    `remove_test_subscriptions()` deletes; each signup comes from an
+    `X-Forwarded-For` address of its own, and the tests catch the
+    confirmation links by swapping the service module's `default_sender`;
   - notifications' titles start with `qa-`; `remove_test_notifications()`
     deletes them with their labels (recipient rows cascade). A test that
     counts what an account received uses a fresh `unique_email()`

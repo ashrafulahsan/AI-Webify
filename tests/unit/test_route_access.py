@@ -31,7 +31,9 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
     there must only ever return what any visitor may see. `/my-...` acts on
     the caller's own records: their activity, their comments and reactions,
     the notifications sent to them.
-    `/contact-form` is where a visitor sends a message, rate limited.
+    `/contact-form` is where a visitor sends a message, rate limited, and
+    `/newsletter` where one signs up (rate limited too), confirms and
+    unsubscribes.
     """
     exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
 
@@ -48,6 +50,7 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
                     f"{API}/my-notifications",
                     f"{API}/public/",
                     f"{API}/contact-form",
+                    f"{API}/newsletter",
                 )
             ), f"{record.label} is exempt from permissions; should it be?"
 
@@ -134,8 +137,9 @@ def test_admin_routes_name_their_permission() -> None:
     }
 
 
-def test_the_contact_form_is_the_only_public_write_outside_sign_in() -> None:
-    """A visitor's one write: `POST /contact-form`, open to anyone."""
+def test_the_contact_form_and_the_newsletter_are_the_only_public_writes() -> None:
+    """A visitor's writes outside sign-in: `POST /contact-form` and the
+    newsletter's signup, confirmation and unsubscribe, open to anyone."""
     writes = {
         (record.method, record.path)
         for record in collect(api_router, API)
@@ -144,7 +148,12 @@ def test_the_contact_form_is_the_only_public_write_outside_sign_in() -> None:
         and not record.path.startswith(f"{API}/auth")
     }
 
-    assert writes == {("POST", f"{API}/contact-form")}
+    assert writes == {
+        ("POST", f"{API}/contact-form"),
+        ("POST", f"{API}/newsletter/subscribe"),
+        ("POST", f"{API}/newsletter/confirm"),
+        ("POST", f"{API}/newsletter/unsubscribe"),
+    }
 
 
 def test_the_inbox_names_its_permissions() -> None:
@@ -181,6 +190,46 @@ def test_notifications_name_their_permissions() -> None:
         "notification.view",
         "notification.delete",
     }
+
+
+def test_the_newsletter_list_names_its_permissions() -> None:
+    by_key = {(r.method, r.path): r for r in collect(api_router, API)}
+    subscription = f"{API}/subscriptions/{{subscription_id}}"
+
+    assert by_key["GET", f"{API}/subscriptions"].codes == {"subscription.view"}
+    assert by_key["GET", f"{API}/subscriptions/by-email/{{email}}"].codes == {
+        "subscription.view"
+    }
+    assert by_key["POST", f"{API}/subscriptions"].codes == {
+        "subscription.view",
+        "subscription.create",
+    }
+    for path in (subscription, f"{subscription}/subscribe", f"{subscription}/bounced"):
+        method = "PATCH" if path == subscription else "POST"
+        assert by_key[method, path].codes == {
+            "subscription.view",
+            "subscription.update",
+        }
+    assert by_key["POST", f"{subscription}/restore"].codes == {
+        "subscription.view",
+        "subscription.delete",
+    }
+
+
+def test_the_newsletter_needs_no_account() -> None:
+    """Signing up, confirming and unsubscribing are for visitors: public,
+    with no permission, and writes only."""
+    newsletter = [
+        record
+        for record in collect(api_router, API)
+        if record.path.startswith(f"{API}/newsletter")
+    ]
+
+    assert len(newsletter) == 3
+    for record in newsletter:
+        assert record.policies == {RoutePolicy.PUBLIC}, record.label
+        assert record.codes == set(), record.label
+        assert record.method == "POST", record.label
 
 
 def test_your_own_notifications_need_only_an_account() -> None:

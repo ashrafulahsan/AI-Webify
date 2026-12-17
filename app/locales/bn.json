@@ -58,7 +58,8 @@
     "setting": "সেটিং",
     "contact_inquiry": "যোগাযোগের বার্তা",
     "notification": "নোটিফিকেশন",
-    "notification_recipient": "নোটিফিকেশনের প্রাপক"
+    "notification_recipient": "নোটিফিকেশনের প্রাপক",
+    "subscription": "সাবস্ক্রিপশন"
   },
   "validation": {
     "invalid": "এই মানটি সঠিক নয়।",
@@ -454,6 +455,21 @@
       "all_read": "{count}টি নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে।",
       "archived": "{notification} নোটিফিকেশনটি আর্কাইভ করা হয়েছে।",
       "unarchived": "{notification} নোটিফিকেশনটি আর্কাইভ থেকে ফিরিয়ে আনা হয়েছে।"
+    },
+    "subscriptions": {
+      "requested": "{email} নিউজলেটারে যোগ দিতে চেয়েছেন।",
+      "requested_again": "{email} আবার নিউজলেটারে যোগ দিতে চেয়েছেন।",
+      "request_ignored_subscribed": "{email} ঠিকানার জন্য সাইন-আপ এসেছে, যা আগে থেকেই তালিকায় আছে; কিছু পাঠানো হয়নি।",
+      "request_ignored_recent": "শেষ লিংকের একটু পরেই {email} ঠিকানার জন্য আবার সাইন-আপ এসেছে; কিছু পাঠানো হয়নি।",
+      "confirmed": "{email} সাবস্ক্রিপশন নিশ্চিত করেছেন।",
+      "unsubscribed": "{email} আনসাবস্ক্রাইব করেছেন।",
+      "created": "{email} ঠিকানাটি নিউজলেটারে যোগ করা হয়েছে।",
+      "updated": "{email} ঠিকানার সাবস্ক্রিপশন সংশোধন করা হয়েছে।",
+      "confirmed_by_hand": "{email} ঠিকানাটি হাতে নিশ্চিত করা হয়েছে।",
+      "unsubscribed_on_request": "অনুরোধে {email} ঠিকানাটি আনসাবস্ক্রাইব করা হয়েছে।",
+      "marked_bounced": "{email} ঠিকানাটি বাউন্স করছে বলে চিহ্নিত করা হয়েছে।",
+      "deleted": "{email} ঠিকানার সাবস্ক্রিপশন মুছে ফেলা হয়েছে।",
+      "restored": "{email} ঠিকানার সাবস্ক্রিপশন পুনরুদ্ধার করা হয়েছে।"
     }
   },
   "labels": {
@@ -485,7 +501,8 @@
       "post_comment": "পোস্টের মন্তব্য",
       "setting": "সেটিংস",
       "inquiry": "যোগাযোগের বার্তা",
-      "notification": "নোটিফিকেশন"
+      "notification": "নোটিফিকেশন",
+      "subscription": "নিউজলেটার সাবস্ক্রিপশন"
     },
     "permission_group": {
       "user": "ব্যবহারকারী",
@@ -503,7 +520,8 @@
       "post_comment": "পোস্টের মন্তব্য",
       "setting": "সেটিংস",
       "inquiry": "যোগাযোগের বার্তা",
-      "notification": "নোটিফিকেশন"
+      "notification": "নোটিফিকেশন",
+      "subscription": "নিউজলেটার"
     },
     "permission": {
       "user": {
@@ -726,6 +744,20 @@
         "delete": {
           "description": "নোটিফিকেশন প্রত্যাহার ও পুনরুদ্ধার করা।"
         }
+      },
+      "subscription": {
+        "view": {
+          "description": "নিউজলেটারের তালিকা ও তার হিসাব দেখা।"
+        },
+        "create": {
+          "description": "নিউজলেটারে ঠিকানা যোগ করা, নিশ্চিত অবস্থায়।"
+        },
+        "update": {
+          "description": "সাবস্ক্রিপশন সংশোধন করা, এবং হাতে কোনো ঠিকানা নিশ্চিত, আনসাবস্ক্রাইব বা বাউন্স হিসেবে চিহ্নিত করা।"
+        },
+        "delete": {
+          "description": "সাবস্ক্রিপশন মুছে ফেলা ও পুনরুদ্ধার করা।"
+        }
       }
     },
     "role": {
@@ -788,7 +820,9 @@
       "publish": "প্রকাশ",
       "unpublish": "অপ্রকাশ",
       "archive": "আর্কাইভ",
-      "read": "পড়া"
+      "read": "পড়া",
+      "subscribe": "সাবস্ক্রাইব",
+      "unsubscribe": "আনসাবস্ক্রাইব"
     },
     "activity_module": {
       "auth": "প্রমাণীকরণ",
@@ -805,7 +839,8 @@
       "posts": "পোস্ট",
       "settings": "সেটিংস",
       "inquiries": "যোগাযোগের বার্তা",
-      "notifications": "নোটিফিকেশন"
+      "notifications": "নোটিফিকেশন",
+      "subscriptions": "নিউজলেটার"
     },
     "activity_status": {
       "success": "সফল",
@@ -940,7 +975,8 @@
       "footer": "ফুটার",
       "seo": "সার্চ ও অ্যানালিটিক্স",
       "appearance": "রূপসজ্জা",
-      "contact_form": "যোগাযোগ ফর্ম"
+      "contact_form": "যোগাযোগ ফর্ম",
+      "newsletter": "নিউজলেটার"
     },
     "inquiry_status": {
       "new": "নতুন",
@@ -970,6 +1006,12 @@
       "normal": "সাধারণ",
       "high": "উচ্চ",
       "urgent": "জরুরি"
+    },
+    "subscription_status": {
+      "pending": "নিশ্চিতকরণের অপেক্ষায়",
+      "subscribed": "সাবস্ক্রাইব করা",
+      "unsubscribed": "আনসাবস্ক্রাইব করা",
+      "bounced": "বাউন্স করছে"
     }
   },
   "media": {
@@ -1264,5 +1306,29 @@
         "short_message": "{post} পোস্ট প্রকাশিত হয়েছে।"
       }
     }
+  },
+  "subscriptions": {
+    "subscribe_requested": "ধন্যবাদ। ঠিকানাটি নিশ্চিত করার প্রয়োজন থাকলে একটি লিংক পাঠানো হচ্ছে।",
+    "confirmed": "আপনার সাবস্ক্রিপশন নিশ্চিত হয়েছে।",
+    "unsubscribed": "আপনাকে আনসাবস্ক্রাইব করা হয়েছে।",
+    "rate_limited": "এই সংযোগ থেকে অনেকবার সাইন-আপ করা হয়েছে। একটু পরে আবার চেষ্টা করুন।",
+    "confirmation_link_invalid": "এই নিশ্চিতকরণ লিংকটি সঠিক নয়, অথবা আগেই ব্যবহার করা হয়েছে।",
+    "confirmation_link_expired": "এই নিশ্চিতকরণ লিংকটির মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে আবার সাইন-আপ করুন।",
+    "unsubscribe_link_invalid": "এই আনসাবস্ক্রাইব লিংকটি সঠিক নয়।",
+    "subscriptions_fetched": "সাবস্ক্রিপশনগুলো আনা হয়েছে।",
+    "statistics_fetched": "সাবস্ক্রিপশনের হিসাব আনা হয়েছে।",
+    "subscription_fetched": "সাবস্ক্রিপশনটি আনা হয়েছে।",
+    "subscription_created": "সাবস্ক্রিপশনটি যোগ করা হয়েছে।",
+    "subscription_updated": "সাবস্ক্রিপশনটি হালনাগাদ হয়েছে।",
+    "subscription_confirmed": "সাবস্ক্রিপশনটি নিশ্চিত করা হয়েছে।",
+    "subscription_unsubscribed": "ঠিকানাটি আনসাবস্ক্রাইব করা হয়েছে।",
+    "subscription_bounced": "ঠিকানাটি বাউন্স করছে বলে চিহ্নিত করা হয়েছে।",
+    "subscription_deleted": "সাবস্ক্রিপশনটি মুছে ফেলা হয়েছে।",
+    "subscription_restored": "সাবস্ক্রিপশনটি পুনরুদ্ধার করা হয়েছে।",
+    "email_taken": "'{email}' ঠিকানাটি আগে থেকেই তালিকায় আছে।",
+    "email_in_trash": "'{email}' ঠিকানাটি একটি মুছে ফেলা সাবস্ক্রিপশনের। নতুন করে না যোগ করে সেটি পুনরুদ্ধার করুন।",
+    "already_subscribed": "'{email}' ইতিমধ্যে সাবস্ক্রাইব করা আছে।",
+    "already_unsubscribed": "'{email}' ইতিমধ্যে আনসাবস্ক্রাইব করা আছে।",
+    "already_bounced": "'{email}' ইতিমধ্যে বাউন্স করছে বলে চিহ্নিত আছে।"
   }
 }

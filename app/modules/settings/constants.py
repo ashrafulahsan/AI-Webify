@@ -83,6 +83,9 @@ class SettingGroup(StrEnum):
     #: How the contact forms behave; read by the inquiries module, never
     #: shown on the website.
     CONTACT_FORM = "contact_form"
+    #: The newsletter's pages and signup limit; read by the subscriptions
+    #: module, never shown on the website.
+    NEWSLETTER = "newsletter"
     SOCIAL = "social"
     HEADER = "header"
     FOOTER = "footer"

@@ -94,6 +94,12 @@ class ActivityAction(StrEnum):
     #: Marking something read, as a notification's recipient does.
     READ = "read"
 
+    # -- Newsletter -------------------------------------------------------
+    #: Joining the list: a signup, or an administrator confirming one.
+    SUBSCRIBE = "subscribe"
+    #: Leaving it, by link or on request.
+    UNSUBSCRIBE = "unsubscribe"
+
 
 class ActivityModule(StrEnum):
     """Which part of the platform the action belongs to.
@@ -117,6 +123,8 @@ class ActivityModule(StrEnum):
     SETTINGS = "settings"
     INQUIRIES = "inquiries"
     NOTIFICATIONS = "notifications"
+    #: The newsletter's list; named after the table, as in bwin.
+    SUBSCRIPTIONS = "subscriptions"
     SYSTEM = "system"
 
 
