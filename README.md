@@ -25,6 +25,9 @@ as `bwin_apis`:
 - **Menus** - the website's navigations (main bar, footer, sidebar), each a
   tree of links up to five levels deep, with titles in either language and
   an optional picture from the library.
+- **Lists** - content kept as a list (an FAQ, a team, testimonials), each
+  with its own form of custom fields and ordered items that answer it, with
+  titles in either language and an optional picture from the library.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -104,8 +107,10 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   default-language text. Category types, categories and galleries work the
   same way, under `labels.category_type.<slug>.*`, `labels.category.<slug>.*`
   and `labels.gallery.<slug>.*`. A library file's title, alternative text and
-  caption are under `labels.media_file.<id>.*`, and a menu item's title and
-  description under `labels.menu.<id>.*`.
+  caption are under `labels.media_file.<id>.*`, a menu item's title and
+  description under `labels.menu.<id>.*`, a list item's under
+  `labels.list_item.<slug>.*`, and a list field's name under
+  `labels.list_field.<id>.name`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -135,9 +140,10 @@ app/
     media/         the media library: uploads, file checks, storage, usage
     galleries/     galleries of library files
     menus/         the website's navigations and their items
+    lists/         lists: their fields (forms) and their items' answers
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: nine schema revisions, four data revisions
+alembic/         migrations: ten schema revisions, five data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -177,9 +183,12 @@ route uses any more is deleted with its grants. Permissions created through
 | `galleries`              | named, ordered selections of library files; soft-deleted  |
 | `gallery_items`          | each gallery's files, in order                            |
 | `menus`                  | navigation items: menu, parent, order, link; soft-deleted |
+| `list_fields`            | each list's form: typed fields, options; soft-deleted     |
+| `list_items`             | each list's entries: title, link, picture; soft-deleted   |
+| `list_item_values`       | each item's answer to each field of its list              |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories, media, galleries and menus
+## Categories, media, galleries, menus and lists
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -204,9 +213,9 @@ route uses any more is deleted with its grants. Permissions created through
     alternative text and caption. `POST /media/batch` takes up to 20,
     all or none.
   - **Removing a file:** `DELETE /media/{id}` moves it to the trash and is
-    refused while a live category, gallery or menu item uses it. See
-    `GET /media/{id}/usage`. `DELETE /media/{id}/permanent` removes a
-    trashed file for good.
+    refused while a live category, gallery, menu item or list item uses
+    it. See `GET /media/{id}/usage`. `DELETE /media/{id}/permanent`
+    removes a trashed file for good.
 - **The picker popup.** Where a record takes a library file, the admin
   panel opens a popup to choose an existing file or upload a new one. It
   shows the popup when `/auth/me` lists `media.view`.
@@ -246,12 +255,43 @@ route uses any more is deleted with its grants. Permissions created through
     filed under it. A restore waits for the navigation and the parent.
   - **Pictures** work as for categories: `PUT /menus/{id}/image` chooses
     a library image, `POST` uploads one, `DELETE` removes it.
+- **Lists** hold content kept as a list, ported from bwin's master CRUD.
+  - **A list is a category** of the **List Category** type, which a
+    migration seeds with a fixed id (slug `list-type`). Create one through
+    `POST /categories` with that type, such as "FAQ" or "Team"; a sublist
+    is a child category. `GET /api/v1/lists` lists them with how many
+    fields and items each holds, for anyone with `list.view`.
+  - **Fields** (`/api/v1/list-fields`, `list_field.*`) are a list's form:
+    the same types as category custom fields, a key unique within the
+    list, required or not, the options of a radio, select or checkbox, and
+    an order. `GET /lists/{id}/form` gives the active ones with
+    `list.view`, which is all a content editor needs to fill a list in.
+  - **Items** (`/api/v1/list-items`, `list.*`) each have a title and
+    description (translated), a link, a video link, an optional picture and
+    their `values`: answers to the list's fields, by `field_id` or
+    `field_key`. Every active required field must be answered, and each
+    answer is checked against its field's type. Sending `values` replaces
+    the answers; those to fields set inactive meanwhile are kept.
+  - **Order.** Fields and items count `sort_order` from 0 within their
+    list; `POST /list-fields/{id}/reorder` and `POST /list-items/{id}/reorder`
+    take every id of the list in the new order.
+  - **What is refused.** Changing a field's type or list, or deleting it,
+    once any item (deleted ones included) has answered it; removing an
+    option an answer picked; moving an item to another list without that
+    list's answers; deleting a list, or moving it to another type, while
+    live fields or items are filed under it.
+  - **Pictures** work as for categories: `PUT /list-items/{id}/image`
+    chooses a library image, `POST` uploads one, `DELETE` removes it. An
+    `image` field's answer is a library URL, and also counts as a use.
 - **The website** reads these without signing in:
   - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
     `/public/category-types/{slug}`: active categories of active types only;
   - `/public/galleries` and `/public/galleries/{slug}`: active galleries only;
   - `/public/menus/{category_slug}`: an active navigation's tree. An
     inactive item is left out with everything under it.
+  - `/public/lists/{category_slug}`: an active list with its active
+    sublists, each with its active fields and items, every item's answers
+    as `{field_key: value}`, typed. `search` filters the items.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

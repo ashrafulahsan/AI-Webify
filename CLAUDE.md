@@ -110,6 +110,9 @@ app/api/v1/router.py   mounts each module's router
   - `labels.media_file.<id_hex>.title|alt_text|caption`, keyed by id
     because a library file has no slug, and
     `labels.menu.<id_hex>.title|description` for the same reason;
+  - `labels.list_item.<slug>.title|description`, and
+    `labels.list_field.<id_hex>.name`, keyed by id since a field has no
+    slug;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -121,7 +124,8 @@ app/api/v1/router.py   mounts each module's router
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
-  galleries, library files, menu items) writes them with `LabelWriter`:
+  galleries, library files, menu items, list items and fields) writes them
+  with `LabelWriter`:
   `write()` the request language's text on create and update,
   `move_prefix()` when the slug changes, `remove_prefix()` when the row is
   deleted for good, then `publish()` after the commit. The row's `name` and `description` columns
@@ -195,7 +199,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are nine schema revisions and four data
+- **Revisions.** There are ten schema revisions and five data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -208,6 +212,11 @@ The log is append-only.
   - **Fourth.** Seeds the Menu Category type (pinned id, slug
     `menu-type`, en and bn labels) and `menu.*`. Admin gets all of them,
     content-editor all but `menu.delete`.
+  - **Fifth.** Seeds the List Category type (pinned id, slug `list-type`,
+    en and bn labels), `list.*` and `list_field.*`. Admin gets all of
+    them; content-editor gets `list.view|create|update` and
+    `list_field.view`, so it fills lists in but neither designs their
+    forms nor deletes.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -285,6 +294,44 @@ The log is append-only.
   drops out with its whole branch (`visible_rows`); the admin tree shows
   everything.
 
+### Lists (`app/modules/lists`)
+
+Ported from bwin's master CRUD, which bwin's admin panel calls "List".
+
+- **A list is a category** of the List Category type, seeded under
+  `LIST_CATEGORY_TYPE_ID` (bwin's id for `list-type`). `ListTaxonomy`
+  finds the type by id, then slug, and every write checks the category is
+  of that type and active (`resolve`); reads and restores pass
+  `active=False`. A sublist is a child category.
+- **Three tables.** `list_fields` is each list's form (a key unique among
+  the list's live fields, by partial index; stored options for choice
+  types; `sort_order` from 0). `list_items` holds the entries (slug,
+  translated title and description, link, video link, picture,
+  `sort_order` from 0). `list_item_values` holds one answer per item and
+  field, saved through a `delete-orphan` relationship; reload with
+  `ListItemRepository.reload` after a save.
+- **Answers are checked on every write** by `services/values.py`
+  (`resolve_values`): only the list's own fields, once each, only active
+  ones, every active required one, each through the shared
+  `clean_value`. A blank answer is no row at all. A submission replaces
+  the answers but keeps those to inactive fields; moving an item to
+  another list needs that list's `values` when it holds answers.
+- **Answered fields keep their shape.** Changing a field's type or list,
+  or deleting it, is refused while any answer exists (deleted items'
+  included: the foreign key is `RESTRICT`), and so is removing an option
+  an answer picked (`count_answers_with`; a checkbox answer is a JSON
+  array).
+- **Permissions.** `list.*` guards items and the read-only `/lists`
+  routes (overview and form); `list_field.*` guards the form designer.
+- **Categories know about lists.** `CategoryService` refuses to delete a
+  category, or move it to another type, while live list items or fields
+  are filed under it.
+- **Media.** An item's picture is `image_media_id`; an `image` field's
+  answer is a library URL. `usage.py` lists both.
+- **The website** reads `/public/lists/{category_slug}`: the list and its
+  active sublists, each with active fields and items, answers as
+  `{field_key: value}`, typed (`ListService.public_tree`).
+
 ### psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -337,7 +384,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 89% when 91% was measured.
+  `fail_under` in `pyproject.toml`, which was 90% when 92% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -345,9 +392,10 @@ refuses a test file outside both folders.
   - permission codes start with `qa_`;
   - translation keys go in the `qa.` namespace;
   - category types start with `qa-type-`, categories with `qa-cat-` and
-    galleries with `qa-gal-`. A test navigation is a `qa-cat-` category of
-    the Menu Category type; `remove_test_categories()` removes the menu
-    items filed under one, and their labels, before the categories;
+    galleries with `qa-gal-`. A test navigation or list is a `qa-cat-`
+    category of the Menu or List Category type; `remove_test_categories()`
+    removes the menu items, list items (with their answers) and list fields
+    filed under one, and their labels, before the categories;
   - uploaded files are named with `qa_file()`, so their names start with
     `qa-`. `remove_test_media()` and `remove_test_galleries()` in
     `support.py` delete the rows and labels; the bytes go to a temporary
