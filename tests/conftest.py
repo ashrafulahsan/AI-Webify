@@ -34,6 +34,10 @@ os.environ["ENVIRONMENT"] = "testing"
 _UPLOAD_DIR = tempfile.mkdtemp(prefix="webify-test-uploads-")
 os.environ["UPLOAD_DIR"] = _UPLOAD_DIR
 atexit.register(shutil.rmtree, _UPLOAD_DIR, ignore_errors=True)
+# Support tickets' attachments, likewise.
+_PRIVATE_UPLOAD_DIR = tempfile.mkdtemp(prefix="webify-test-private-")
+os.environ["PRIVATE_UPLOAD_DIR"] = _PRIVATE_UPLOAD_DIR
+atexit.register(shutil.rmtree, _PRIVATE_UPLOAD_DIR, ignore_errors=True)
 
 from pathlib import Path  # noqa: E402
 

@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     #: Where uploaded files are written. They are served back under
     #: `/media` (see `app/main.py`), so the directory must hold nothing else.
     upload_dir: Path = BASE_DIR / "app" / "storage" / "uploads"
+    #: Where files only the API may hand out are written: support tickets'
+    #: attachments. Never served directly, so never inside `upload_dir`.
+    private_upload_dir: Path = BASE_DIR / "app" / "storage" / "private"
     #: The largest file an upload may be, in megabytes, by kind of file.
     #: Each is received in full before it is measured, so keep the reverse
     #: proxy's body limit (nginx `client_max_body_size`) at the largest.

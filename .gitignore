@@ -38,3 +38,4 @@ CLAUDE.local.md
 
 # Uploaded files (local storage backend)
 app/storage/uploads/
+app/storage/private/

@@ -32,7 +32,11 @@ Reuse what is shared rather than copying it from bwin:
   own `<owner>_custom_fields` table with the columns of
   `CategoryCustomField`, a `delete-orphan` relationship, and
   `resolve_custom_fields()` to check a submitted set.
-- **Files.** Every file lives in the media library (`app/modules/media`).
+- **Files.** Every file lives in the media library (`app/modules/media`),
+  unless only some people may see it: the library is served publicly.
+  Private files (a support ticket's attachments) go under
+  `PRIVATE_UPLOAD_DIR`, checked by `FileUploadService` and served by an
+  access-checked route; see `app/modules/support/services/attachment.py`.
   - **Referring to a file.** Store a `media_files` id with an `ondelete`
     action, not a URL.
   - **Choosing files.** Resolve submitted ids with `MediaPicker`, passing

@@ -59,7 +59,14 @@
     "contact_inquiry": "যোগাযোগের বার্তা",
     "notification": "নোটিফিকেশন",
     "notification_recipient": "নোটিফিকেশনের প্রাপক",
-    "subscription": "সাবস্ক্রিপশন"
+    "subscription": "সাবস্ক্রিপশন",
+    "support_ticket": "সাপোর্ট টিকিট",
+    "support_ticket_attachment": "সংযুক্তি",
+    "support_ticket_message": "টিকিটের বার্তা",
+    "support_ticket_activity": "টিকিটের কার্যকলাপ",
+    "support_ticket_assignment": "টিকিটের বরাদ্দ",
+    "support_ticket_feedback": "টিকিটের মতামত",
+    "support_ticket_status_history": "অবস্থা পরিবর্তন"
   },
   "validation": {
     "invalid": "এই মানটি সঠিক নয়।",
@@ -470,6 +477,28 @@
       "marked_bounced": "{email} ঠিকানাটি বাউন্স করছে বলে চিহ্নিত করা হয়েছে।",
       "deleted": "{email} ঠিকানার সাবস্ক্রিপশন মুছে ফেলা হয়েছে।",
       "restored": "{email} ঠিকানার সাবস্ক্রিপশন পুনরুদ্ধার করা হয়েছে।"
+    },
+    "support": {
+      "created": "টিকিট {ticket_no} তৈরি করা হয়েছে।",
+      "updated": "টিকিট {ticket_no} হালনাগাদ করা হয়েছে।",
+      "replied": "টিকিট {ticket_no}-এ উত্তর দেওয়া হয়েছে।",
+      "internal_note": "টিকিট {ticket_no}-এ অভ্যন্তরীণ নোট যোগ করা হয়েছে।",
+      "status_changed": "টিকিট {ticket_no}-এর অবস্থা {old} থেকে {new} করা হয়েছে।",
+      "assigned": "টিকিট {ticket_no} {assignee}-কে বরাদ্দ করা হয়েছে।",
+      "reassigned": "টিকিট {ticket_no} নতুন করে {assignee}-কে বরাদ্দ করা হয়েছে।",
+      "unassigned": "টিকিট {ticket_no}-এর বরাদ্দ তুলে নেওয়া হয়েছে।",
+      "priority_changed": "টিকিট {ticket_no}-এর অগ্রাধিকার {old} থেকে {new} করা হয়েছে।",
+      "category_changed": "টিকিট {ticket_no}-এর ক্যাটাগরি পরিবর্তন করা হয়েছে।",
+      "escalated": "টিকিট {ticket_no} এসকেলেট করা হয়েছে।",
+      "closed": "টিকিট {ticket_no} বন্ধ করা হয়েছে।",
+      "reopened": "টিকিট {ticket_no} আবার খোলা হয়েছে।",
+      "merged": "টিকিট {ticket_no} টিকিট {target}-এর সাথে একত্র করা হয়েছে।",
+      "rated": "টিকিট {ticket_no} মূল্যায়ন করা হয়েছে।",
+      "deleted": "টিকিট {ticket_no} মুছে ফেলা হয়েছে।",
+      "restored": "টিকিট {ticket_no} পুনরুদ্ধার করা হয়েছে।",
+      "attachment_uploaded": "টিকিট {ticket_no}-এ {file} সংযুক্ত করা হয়েছে।",
+      "attachment_removed": "টিকিট {ticket_no} থেকে {file} সরানো হয়েছে।",
+      "exported": "{total}টি সাপোর্ট টিকিটের মধ্যে {count}টি এক্সপোর্ট করা হয়েছে।"
     }
   },
   "labels": {
@@ -483,7 +512,16 @@
       "assign": "বরাদ্দ",
       "import": "ইমপোর্ট",
       "export": "এক্সপোর্ট",
-      "publish": "প্রকাশ"
+      "publish": "প্রকাশ",
+      "view_all": "সব দেখা",
+      "reply": "উত্তর",
+      "status": "অবস্থা পরিবর্তন",
+      "priority": "অগ্রাধিকার পরিবর্তন",
+      "category": "ক্যাটাগরি পরিবর্তন",
+      "escalate": "এসকেলেট",
+      "internal_note": "অভ্যন্তরীণ নোট",
+      "merge": "একত্রীকরণ",
+      "report": "রিপোর্ট"
     },
     "permission_resource": {
       "user": "ব্যবহারকারী",
@@ -502,7 +540,8 @@
       "setting": "সেটিংস",
       "inquiry": "যোগাযোগের বার্তা",
       "notification": "নোটিফিকেশন",
-      "subscription": "নিউজলেটার সাবস্ক্রিপশন"
+      "subscription": "নিউজলেটার সাবস্ক্রিপশন",
+      "ticket": "সাপোর্ট টিকিট"
     },
     "permission_group": {
       "user": "ব্যবহারকারী",
@@ -521,7 +560,8 @@
       "setting": "সেটিংস",
       "inquiry": "যোগাযোগের বার্তা",
       "notification": "নোটিফিকেশন",
-      "subscription": "নিউজলেটার"
+      "subscription": "নিউজলেটার",
+      "ticket": "সাপোর্ট টিকিট"
     },
     "permission": {
       "user": {
@@ -758,6 +798,57 @@
         "delete": {
           "description": "সাবস্ক্রিপশন মুছে ফেলা ও পুনরুদ্ধার করা।"
         }
+      },
+      "ticket": {
+        "view_all": {
+          "name": "সব সাপোর্ট টিকিট দেখা",
+          "description": "প্রতিটি সাপোর্ট টিকিট দেখা, প্রতিটির বরাদ্দ ও অবস্থার ইতিহাসসহ।"
+        },
+        "reply": {
+          "name": "সাপোর্ট টিকিটে উত্তর দেওয়া",
+          "description": "সাপোর্ট টিকিটে উত্তর দেওয়া ও ফাইল সংযুক্ত করা।"
+        },
+        "status": {
+          "name": "সাপোর্ট টিকিটের অবস্থা পরিবর্তন",
+          "description": "টিকিটকে কাজের ধাপে এগিয়ে নেওয়া: চলমান, স্থগিত, সমাধান ইত্যাদি।"
+        },
+        "priority": {
+          "name": "সাপোর্ট টিকিটের অগ্রাধিকার পরিবর্তন",
+          "description": "টিকিটের অগ্রাধিকার পরিবর্তন করা।"
+        },
+        "category": {
+          "name": "সাপোর্ট টিকিটের ক্যাটাগরি পরিবর্তন",
+          "description": "টিকিটকে অন্য ক্যাটাগরিতে সরানো।"
+        },
+        "internal_note": {
+          "name": "সাপোর্ট টিকিটে অভ্যন্তরীণ নোট লেখা",
+          "description": "অভ্যন্তরীণ নোট পড়া ও লেখা, যা অনুরোধকারী কখনো দেখেন না।"
+        },
+        "report": {
+          "name": "সাপোর্ট টিকিটের রিপোর্ট দেখা",
+          "description": "সাপোর্ট ডেস্কের রিপোর্ট ও পরিসংখ্যান দেখা।"
+        },
+        "view": {
+          "description": "নিজের পরিসরের সাপোর্ট টিকিট, সেগুলোর উত্তর ও ফাইলসহ দেখা।"
+        },
+        "create": {
+          "description": "সাপোর্ট টিকিট খোলা।"
+        },
+        "assign": {
+          "description": "সাপোর্ট টিমের সদস্যদের টিকিট বরাদ্দ করা, এবং গ্রাহকের পক্ষে টিকিট খোলা।"
+        },
+        "escalate": {
+          "description": "যিনি টিকিটটি দেখছেন তাঁর ওপরের পর্যায়ের মনোযোগের জন্য টিকিট এসকেলেট করা।"
+        },
+        "merge": {
+          "description": "একটি ডুপ্লিকেট টিকিটকে অন্য টিকিটের সাথে একত্র করা।"
+        },
+        "export": {
+          "description": "টিকিটের তালিকা CSV ফাইল হিসেবে ডাউনলোড করা।"
+        },
+        "delete": {
+          "description": "সাপোর্ট টিকিট মুছে ফেলা ও পুনরুদ্ধার করা।"
+        }
       }
     },
     "role": {
@@ -822,7 +913,16 @@
       "archive": "আর্কাইভ",
       "read": "পড়া",
       "subscribe": "সাবস্ক্রাইব",
-      "unsubscribe": "আনসাবস্ক্রাইব"
+      "unsubscribe": "আনসাবস্ক্রাইব",
+      "reply": "উত্তর",
+      "assign": "বরাদ্দ",
+      "reassign": "পুনর্বরাদ্দ",
+      "escalate": "এসকেলেট",
+      "close": "বন্ধ",
+      "reopen": "পুনরায় খোলা",
+      "merge": "একত্রীকরণ",
+      "feedback": "মতামত",
+      "upload": "আপলোড"
     },
     "activity_module": {
       "auth": "প্রমাণীকরণ",
@@ -840,7 +940,8 @@
       "settings": "সেটিংস",
       "inquiries": "যোগাযোগের বার্তা",
       "notifications": "নোটিফিকেশন",
-      "subscriptions": "নিউজলেটার"
+      "subscriptions": "নিউজলেটার",
+      "support": "সাপোর্ট টিকিট"
     },
     "activity_status": {
       "success": "সফল",
@@ -976,7 +1077,8 @@
       "seo": "সার্চ ও অ্যানালিটিক্স",
       "appearance": "রূপসজ্জা",
       "contact_form": "যোগাযোগ ফর্ম",
-      "newsletter": "নিউজলেটার"
+      "newsletter": "নিউজলেটার",
+      "support": "সাপোর্ট ডেস্ক"
     },
     "inquiry_status": {
       "new": "নতুন",
@@ -1012,6 +1114,44 @@
       "subscribed": "সাবস্ক্রাইব করা",
       "unsubscribed": "আনসাবস্ক্রাইব করা",
       "bounced": "বাউন্স করছে"
+    },
+    "ticket_status": {
+      "open": "খোলা",
+      "in_progress": "চলমান",
+      "waiting_for_customer": "গ্রাহকের অপেক্ষায়",
+      "on_hold": "স্থগিত",
+      "escalated": "এসকেলেট করা",
+      "resolved": "সমাধান হয়েছে",
+      "closed": "বন্ধ",
+      "reopened": "আবার খোলা"
+    },
+    "ticket_priority": {
+      "low": "নিম্ন",
+      "medium": "মাঝারি",
+      "high": "উচ্চ",
+      "urgent": "জরুরি"
+    },
+    "ticket_source": {
+      "web": "ওয়েবসাইট",
+      "mobile": "মোবাইল অ্যাপ",
+      "admin": "অ্যাডমিন প্যানেল"
+    },
+    "ticket_activity_type": {
+      "ticket_created": "টিকিট তৈরি",
+      "status_changed": "অবস্থা পরিবর্তন",
+      "priority_changed": "অগ্রাধিকার পরিবর্তন",
+      "category_changed": "ক্যাটাগরি পরিবর্তন",
+      "assigned": "বরাদ্দ",
+      "reassigned": "পুনর্বরাদ্দ",
+      "reply_added": "উত্তর",
+      "internal_note_added": "অভ্যন্তরীণ নোট",
+      "attachment_uploaded": "ফাইল সংযুক্তি",
+      "escalated": "এসকেলেশন",
+      "resolved": "সমাধান",
+      "closed": "বন্ধ",
+      "reopened": "পুনরায় খোলা",
+      "merged": "একত্রীকরণ",
+      "feedback_submitted": "মূল্যায়ন"
     }
   },
   "media": {
@@ -1098,7 +1238,9 @@
     "has_list_fields": "'{category}'-এর এখনও {count}টি তালিকার ফিল্ড আছে। আগে সেগুলো মুছুন বা সরান।",
     "type_move_list_entries": "এই ক্যাটাগরিটি ফিল্ড বা আইটেমসহ একটি তালিকা, যেগুলো তালিকা ছাড়া থেকে যাবে। আগে সেগুলো সরান বা মুছুন।",
     "has_posts": "'{category}'-এর অধীনে এখনও {count}টি পোস্ট আছে। আগে সেগুলো মুছুন বা সরান।",
-    "type_move_posts": "এই ক্যাটাগরির অধীনে পোস্ট আছে, যেগুলো পোস্ট ক্যাটাগরি ছাড়া থেকে যাবে। আগে সেগুলো সরান বা মুছুন।"
+    "type_move_posts": "এই ক্যাটাগরির অধীনে পোস্ট আছে, যেগুলো পোস্ট ক্যাটাগরি ছাড়া থেকে যাবে। আগে সেগুলো সরান বা মুছুন।",
+    "has_support_tickets": "'{category}'-এর অধীনে এখনও {count}টি সাপোর্ট টিকিট আছে। আগে সেগুলো অন্য ক্যাটাগরিতে সরান।",
+    "type_move_support_tickets": "এই ক্যাটাগরির অধীনে সাপোর্ট টিকিট আছে, যেগুলো সাপোর্ট টিকিটের ক্যাটাগরি ছাড়া থেকে যাবে। আগে সেগুলো সরান।"
   },
   "galleries": {
     "fetched": "গ্যালারির তালিকা আনা হয়েছে।",
@@ -1330,5 +1472,112 @@
     "already_subscribed": "'{email}' ইতিমধ্যে সাবস্ক্রাইব করা আছে।",
     "already_unsubscribed": "'{email}' ইতিমধ্যে আনসাবস্ক্রাইব করা আছে।",
     "already_bounced": "'{email}' ইতিমধ্যে বাউন্স করছে বলে চিহ্নিত আছে।"
+  },
+  "support": {
+    "tickets_fetched": "সাপোর্ট টিকিটগুলো আনা হয়েছে।",
+    "categories_fetched": "সাপোর্ট টিকিটের ক্যাটাগরিগুলো আনা হয়েছে।",
+    "rules_fetched": "সাপোর্ট টিকিটের নিয়মগুলো আনা হয়েছে।",
+    "ticket_fetched": "সাপোর্ট টিকিটটি আনা হয়েছে।",
+    "messages_fetched": "টিকিটের বার্তাগুলো আনা হয়েছে।",
+    "attachments_fetched": "টিকিটের সংযুক্তিগুলো আনা হয়েছে।",
+    "assigned_tickets_fetched": "আপনাকে বরাদ্দ করা টিকিটগুলো আনা হয়েছে।",
+    "statistics_fetched": "সাপোর্ট টিকিটের পরিসংখ্যান আনা হয়েছে।",
+    "assignments_fetched": "বরাদ্দের ইতিহাস আনা হয়েছে।",
+    "status_history_fetched": "অবস্থার ইতিহাস আনা হয়েছে।",
+    "report_generated": "সাপোর্ট রিপোর্ট তৈরি হয়েছে।",
+    "ticket_created": "টিকিট {ticket_no} তৈরি করা হয়েছে।",
+    "ticket_updated": "টিকিটটি হালনাগাদ করা হয়েছে।",
+    "reply_added": "উত্তর পাঠানো হয়েছে।",
+    "ticket_closed": "টিকিটটি বন্ধ করা হয়েছে।",
+    "ticket_reopened": "টিকিটটি আবার খোলা হয়েছে।",
+    "feedback_recorded": "আপনার মতামতের জন্য ধন্যবাদ।",
+    "attachment_uploaded": "ফাইল সংযুক্ত করা হয়েছে।",
+    "attachment_removed": "সংযুক্তিটি সরানো হয়েছে।",
+    "status_updated": "টিকিটের অবস্থা হালনাগাদ করা হয়েছে।",
+    "ticket_assigned": "টিকিটের বরাদ্দ সংরক্ষণ করা হয়েছে।",
+    "priority_updated": "টিকিটের অগ্রাধিকার হালনাগাদ করা হয়েছে।",
+    "category_updated": "টিকিটের ক্যাটাগরি হালনাগাদ করা হয়েছে।",
+    "ticket_escalated": "টিকিটটি এসকেলেট করা হয়েছে।",
+    "internal_note_added": "অভ্যন্তরীণ নোট যোগ করা হয়েছে।",
+    "ticket_merged": "টিকিটগুলো একত্র করা হয়েছে।",
+    "ticket_deleted": "টিকিটটি মুছে ফেলা হয়েছে।",
+    "ticket_restored": "টিকিটটি পুনরুদ্ধার করা হয়েছে।",
+    "taxonomy_missing": "সাপোর্ট টিকিটের ক্যাটাগরিগুলো যে '{slug}' ক্যাটাগরির ধরনে থাকে, সেটি নেই। সাপোর্ট টিকিট পরিচালনার আগে সেটি পুনরুদ্ধার করুন।",
+    "unknown_category": "{id} নামে কোনো ক্যাটাগরি নেই।",
+    "not_a_support_category": "'{category}' কোনো সাপোর্ট টিকিট ক্যাটাগরি নয়: টিকিটকে অবশ্যই '{type}' ক্যাটাগরির ধরনের একটি ক্যাটাগরির অধীনে রাখতে হবে।",
+    "category_inactive": "'{category}' ক্যাটাগরিটি নিষ্ক্রিয়, এতে টিকিট রাখা যায় না।",
+    "uncategorised": "ক্যাটাগরিহীন",
+    "ticket_finished": "এই টিকিটটি সমাধান হয়েছে বা বন্ধ হয়ে গেছে, তাই আর সম্পাদনা করা যায় না।",
+    "internal_note_not_allowed": "আপনার অভ্যন্তরীণ নোট লেখার অনুমতি নেই।",
+    "reply_not_allowed": "আপনি এই টিকিটে উত্তর দিতে পারবেন না।",
+    "closed_reply": "এই টিকিটটি বন্ধ। উত্তর দিতে হলে আগে এটি আবার খুলুন।",
+    "status_staff_only": "শুধু সাপোর্ট টিম টিকিটের অবস্থা পরিবর্তন করতে পারে।",
+    "invalid_transition": "টিকিটকে {current} অবস্থা থেকে {target} অবস্থায় নেওয়া যায় না।",
+    "escalate_finished": "সমাধান হওয়া বা বন্ধ টিকিট এসকেলেট করা যায় না।",
+    "already_escalated": "এই টিকিটটি আগেই এসকেলেট করা হয়েছে।",
+    "close_not_allowed": "আপনি এই টিকিটটি বন্ধ করতে পারবেন না।",
+    "already_closed": "এই টিকিটটি আগেই বন্ধ করা হয়েছে।",
+    "reopen_not_allowed": "আপনি এই টিকিটটি আবার খুলতে পারবেন না।",
+    "not_finished": "শুধু সমাধান হওয়া বা বন্ধ টিকিট আবার খোলা যায়।",
+    "reopen_merged": "এই টিকিটটি অন্য একটি টিকিটের সাথে একত্র করা হয়েছে, তাই আবার খোলা যায় না। সেই টিকিটেই কথা চালিয়ে যান।",
+    "reopen_window_passed": "এই টিকিটটি আবার খোলার সময় পেরিয়ে গেছে: বন্ধ হওয়ার {days} দিনের মধ্যে টিকিট আবার খোলা যায়। অনুগ্রহ করে নতুন টিকিট খুলুন।",
+    "merge_into_itself": "কোনো টিকিটকে নিজের সাথেই একত্র করা যায় না।",
+    "already_merged": "এই টিকিটটি আগেই {ticket_no} টিকিটের সাথে একত্র করা হয়েছে।",
+    "target_merged": "টিকিট {ticket_no} নিজেই অন্য একটি টিকিটের সাথে একত্র হয়েছে, তাই এর সাথে কিছু একত্র করা যায় না।",
+    "feedback_not_requester": "শুধু টিকিটের অনুরোধকারী এটি মূল্যায়ন করতে পারেন।",
+    "feedback_not_finished": "টিকিট সমাধান হলে বা বন্ধ হলে তবেই মূল্যায়ন করা যায়।",
+    "feedback_given": "এই টিকিটটি আগেই মূল্যায়ন করা হয়েছে।",
+    "unknown_user": "{id} নামে কোনো অ্যাকাউন্ট নেই।",
+    "not_an_agent": "{name} সাপোর্ট টিমের সক্রিয় সদস্য নন, তাই তাঁকে টিকিট দেওয়া যায় না।",
+    "attachment_not_allowed": "আপনি এই টিকিটে ফাইল সংযুক্ত করতে পারবেন না।",
+    "attachment_closed": "বন্ধ টিকিটে ফাইল সংযুক্ত করা যায় না।",
+    "unknown_message": "এই টিকিটে {id} নামে কোনো উত্তর নেই।",
+    "attachment_type": "{extension} ধরনের ফাইল সংযুক্ত করা যায় না। গ্রহণযোগ্য ধরন: {allowed}।",
+    "attachment_too_large": "ফাইলটি {limit} এমবি সীমার চেয়ে বড়।",
+    "attachment_limit": "একটি টিকিটে সর্বোচ্চ {limit}টি ফাইল রাখা যায়।",
+    "attachment_file_missing": "ফাইলটি আর পাওয়া যাচ্ছে না।",
+    "attachment_remove_not_allowed": "আপনি এই সংযুক্তিটি সরাতে পারবেন না।",
+    "export": {
+      "ticket_no": "টিকিট নম্বর",
+      "subject": "বিষয়",
+      "status": "অবস্থা",
+      "priority": "অগ্রাধিকার",
+      "category": "ক্যাটাগরি",
+      "requester": "অনুরোধকারী",
+      "requester_email": "অনুরোধকারীর ইমেইল",
+      "assignee": "দায়িত্বপ্রাপ্ত",
+      "source": "উৎস",
+      "escalated": "এসকেলেট করা",
+      "replies": "উত্তর",
+      "attachments": "সংযুক্তি",
+      "rating": "রেটিং",
+      "created_at": "তৈরির সময়",
+      "first_response_at": "প্রথম সাড়া",
+      "last_reply_at": "শেষ উত্তর",
+      "resolved_at": "সমাধানের সময়",
+      "closed_at": "বন্ধের সময়",
+      "yes": "হ্যাঁ",
+      "no": "না"
+    },
+    "timeline": {
+      "created": "টিকিট {ticket_no} তৈরি করা হয়েছে।",
+      "status_changed": "অবস্থা {old} থেকে {new} করা হয়েছে।",
+      "resolved": "{user} টিকিটটি সমাধান হয়েছে বলে চিহ্নিত করেছেন।",
+      "closed": "{user} টিকিটটি বন্ধ করেছেন।",
+      "reopened": "{user} টিকিটটি আবার খুলেছেন।",
+      "escalated": "{user} টিকিটটি এসকেলেট করেছেন।",
+      "priority_changed": "অগ্রাধিকার {old} থেকে {new} করা হয়েছে।",
+      "category_changed": "ক্যাটাগরি পরিবর্তন করে {category} করা হয়েছে।",
+      "category_cleared": "ক্যাটাগরি সরানো হয়েছে।",
+      "assigned": "{assignee}-কে বরাদ্দ করা হয়েছে।",
+      "reassigned": "{assignee}-কে নতুন করে বরাদ্দ করা হয়েছে।",
+      "unassigned": "বরাদ্দ তুলে নেওয়া হয়েছে।",
+      "reply_added": "{user} উত্তর দিয়েছেন।",
+      "internal_note_added": "{user} একটি অভ্যন্তরীণ নোট যোগ করেছেন।",
+      "attachment_uploaded": "{user} {file} সংযুক্ত করেছেন।",
+      "merged_into": "টিকিট {ticket_no}-এর সাথে একত্র করা হয়েছে।",
+      "merged_from": "টিকিট {ticket_no} এই টিকিটের সাথে একত্র করা হয়েছে।",
+      "feedback_submitted": "অনুরোধকারী সাপোর্টকে ৫-এর মধ্যে {rating} দিয়েছেন।"
+    }
   }
 }

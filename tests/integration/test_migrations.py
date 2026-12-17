@@ -59,7 +59,8 @@ async def test_the_seed_migration_grants_the_default_matrix(
     assert grants["super-admin"] == (total, 0)
     # What the migrations granted, less any code startup removed because no
     # route uses it: exactly the matrix the code declares today, with the
-    # grants it narrows below `all` (content-editor's `media.delete`).
+    # grants it narrows below `all` (content-editor's `media.delete`, the
+    # customer's tickets).
     for slug in ("admin", "support", "content-editor", "customer"):
         expected = (
             len(DEFAULT_ROLE_PERMISSIONS[slug]),

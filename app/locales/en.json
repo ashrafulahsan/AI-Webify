@@ -59,7 +59,14 @@
     "contact_inquiry": "Contact inquiry",
     "notification": "Notification",
     "notification_recipient": "Notification recipient",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "support_ticket": "Support ticket",
+    "support_ticket_attachment": "Attachment",
+    "support_ticket_message": "Ticket message",
+    "support_ticket_activity": "Ticket activity",
+    "support_ticket_assignment": "Ticket assignment",
+    "support_ticket_feedback": "Ticket feedback",
+    "support_ticket_status_history": "Status change"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -470,6 +477,28 @@
       "marked_bounced": "Marked {email} as bouncing.",
       "deleted": "Deleted the subscription of {email}.",
       "restored": "Restored the subscription of {email}."
+    },
+    "support": {
+      "created": "Created ticket {ticket_no}.",
+      "updated": "Updated ticket {ticket_no}.",
+      "replied": "Replied to ticket {ticket_no}.",
+      "internal_note": "Added an internal note to ticket {ticket_no}.",
+      "status_changed": "Moved ticket {ticket_no} from {old} to {new}.",
+      "assigned": "Assigned ticket {ticket_no} to {assignee}.",
+      "reassigned": "Reassigned ticket {ticket_no} to {assignee}.",
+      "unassigned": "Removed the assignment of ticket {ticket_no}.",
+      "priority_changed": "Changed the priority of ticket {ticket_no} from {old} to {new}.",
+      "category_changed": "Changed the category of ticket {ticket_no}.",
+      "escalated": "Escalated ticket {ticket_no}.",
+      "closed": "Closed ticket {ticket_no}.",
+      "reopened": "Reopened ticket {ticket_no}.",
+      "merged": "Merged ticket {ticket_no} into ticket {target}.",
+      "rated": "Rated ticket {ticket_no}.",
+      "deleted": "Deleted ticket {ticket_no}.",
+      "restored": "Restored ticket {ticket_no}.",
+      "attachment_uploaded": "Attached {file} to ticket {ticket_no}.",
+      "attachment_removed": "Removed {file} from ticket {ticket_no}.",
+      "exported": "Exported {count} of {total} support tickets."
     }
   },
   "labels": {
@@ -483,7 +512,16 @@
       "assign": "Assign",
       "import": "Import",
       "export": "Export",
-      "publish": "Publish"
+      "publish": "Publish",
+      "view_all": "View all",
+      "reply": "Reply",
+      "status": "Change status",
+      "priority": "Change priority",
+      "category": "Change category",
+      "escalate": "Escalate",
+      "internal_note": "Internal notes",
+      "merge": "Merge",
+      "report": "Reports"
     },
     "permission_resource": {
       "user": "users",
@@ -502,7 +540,8 @@
       "setting": "settings",
       "inquiry": "contact inquiries",
       "notification": "notifications",
-      "subscription": "newsletter subscriptions"
+      "subscription": "newsletter subscriptions",
+      "ticket": "support tickets"
     },
     "permission_group": {
       "user": "Users",
@@ -521,7 +560,8 @@
       "setting": "Settings",
       "inquiry": "Contact inquiries",
       "notification": "Notifications",
-      "subscription": "Newsletter"
+      "subscription": "Newsletter",
+      "ticket": "Support tickets"
     },
     "permission": {
       "user": {
@@ -758,6 +798,57 @@
         "delete": {
           "description": "Delete and restore subscriptions."
         }
+      },
+      "ticket": {
+        "view_all": {
+          "name": "View all support tickets",
+          "description": "See every support ticket, with each one's assignment and status history."
+        },
+        "reply": {
+          "name": "Reply to support tickets",
+          "description": "Reply to support tickets and attach files to them."
+        },
+        "status": {
+          "name": "Change the status of support tickets",
+          "description": "Move tickets through the workflow: in progress, on hold, resolved and so on."
+        },
+        "priority": {
+          "name": "Change the priority of support tickets",
+          "description": "Change a ticket's priority."
+        },
+        "category": {
+          "name": "Change the category of support tickets",
+          "description": "File a ticket under another category."
+        },
+        "internal_note": {
+          "name": "Write internal notes on support tickets",
+          "description": "Read and write internal notes, which the requester never sees."
+        },
+        "report": {
+          "name": "View support ticket reports",
+          "description": "See the support desk's reports and statistics."
+        },
+        "view": {
+          "description": "See the support tickets within your scope, with their replies and files."
+        },
+        "create": {
+          "description": "Raise support tickets."
+        },
+        "assign": {
+          "description": "Give tickets to members of the support team, and raise tickets on a customer's behalf."
+        },
+        "escalate": {
+          "description": "Escalate a ticket for attention above whoever works on it."
+        },
+        "merge": {
+          "description": "Merge a duplicate ticket into another."
+        },
+        "export": {
+          "description": "Download the ticket queue as a CSV file."
+        },
+        "delete": {
+          "description": "Delete and restore support tickets."
+        }
       }
     },
     "role": {
@@ -822,7 +913,16 @@
       "archive": "Archive",
       "read": "Read",
       "subscribe": "Subscribe",
-      "unsubscribe": "Unsubscribe"
+      "unsubscribe": "Unsubscribe",
+      "reply": "Reply",
+      "assign": "Assign",
+      "reassign": "Reassign",
+      "escalate": "Escalate",
+      "close": "Close",
+      "reopen": "Reopen",
+      "merge": "Merge",
+      "feedback": "Feedback",
+      "upload": "Upload"
     },
     "activity_module": {
       "auth": "Authentication",
@@ -840,7 +940,8 @@
       "settings": "Settings",
       "inquiries": "Contact inquiries",
       "notifications": "Notifications",
-      "subscriptions": "Newsletter"
+      "subscriptions": "Newsletter",
+      "support": "Support tickets"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -976,7 +1077,8 @@
       "seo": "Search & analytics",
       "appearance": "Appearance",
       "contact_form": "Contact form",
-      "newsletter": "Newsletter"
+      "newsletter": "Newsletter",
+      "support": "Support desk"
     },
     "inquiry_status": {
       "new": "New",
@@ -1012,6 +1114,44 @@
       "subscribed": "Subscribed",
       "unsubscribed": "Unsubscribed",
       "bounced": "Bouncing"
+    },
+    "ticket_status": {
+      "open": "Open",
+      "in_progress": "In progress",
+      "waiting_for_customer": "Waiting for customer",
+      "on_hold": "On hold",
+      "escalated": "Escalated",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "reopened": "Reopened"
+    },
+    "ticket_priority": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "ticket_source": {
+      "web": "Website",
+      "mobile": "Mobile app",
+      "admin": "Admin panel"
+    },
+    "ticket_activity_type": {
+      "ticket_created": "Ticket created",
+      "status_changed": "Status changed",
+      "priority_changed": "Priority changed",
+      "category_changed": "Category changed",
+      "assigned": "Assigned",
+      "reassigned": "Reassigned",
+      "reply_added": "Reply",
+      "internal_note_added": "Internal note",
+      "attachment_uploaded": "File attached",
+      "escalated": "Escalated",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "reopened": "Reopened",
+      "merged": "Merged",
+      "feedback_submitted": "Rated"
     }
   },
   "media": {
@@ -1098,7 +1238,9 @@
     "has_list_fields": "'{category}' still has {count} list field(s). Delete or move them first.",
     "type_move_list_entries": "This category is a list with fields or items, which would be left without a list. Move or delete them first.",
     "has_posts": "'{category}' still has {count} post(s) filed under it. Delete or move them first.",
-    "type_move_posts": "Posts are filed under this category, and would be left without a post category. Move or delete them first."
+    "type_move_posts": "Posts are filed under this category, and would be left without a post category. Move or delete them first.",
+    "has_support_tickets": "'{category}' still has {count} support ticket(s) filed under it. Move them to another category first.",
+    "type_move_support_tickets": "Support tickets are filed under this category, and would be left without a support ticket category. Move them first."
   },
   "galleries": {
     "fetched": "Galleries fetched.",
@@ -1330,5 +1472,112 @@
     "already_subscribed": "'{email}' is already subscribed.",
     "already_unsubscribed": "'{email}' is already unsubscribed.",
     "already_bounced": "'{email}' is already marked as bouncing."
+  },
+  "support": {
+    "tickets_fetched": "Support tickets fetched.",
+    "categories_fetched": "Support ticket categories fetched.",
+    "rules_fetched": "Support ticket rules fetched.",
+    "ticket_fetched": "Support ticket fetched.",
+    "messages_fetched": "Ticket messages fetched.",
+    "attachments_fetched": "Ticket attachments fetched.",
+    "assigned_tickets_fetched": "Your assigned tickets fetched.",
+    "statistics_fetched": "Support ticket statistics fetched.",
+    "assignments_fetched": "Assignment history fetched.",
+    "status_history_fetched": "Status history fetched.",
+    "report_generated": "Support report generated.",
+    "ticket_created": "Ticket {ticket_no} created.",
+    "ticket_updated": "Ticket updated.",
+    "reply_added": "Reply sent.",
+    "ticket_closed": "Ticket closed.",
+    "ticket_reopened": "Ticket reopened.",
+    "feedback_recorded": "Thank you for your feedback.",
+    "attachment_uploaded": "File attached.",
+    "attachment_removed": "Attachment removed.",
+    "status_updated": "Ticket status updated.",
+    "ticket_assigned": "Ticket assignment saved.",
+    "priority_updated": "Ticket priority updated.",
+    "category_updated": "Ticket category updated.",
+    "ticket_escalated": "Ticket escalated.",
+    "internal_note_added": "Internal note added.",
+    "ticket_merged": "Tickets merged.",
+    "ticket_deleted": "Ticket deleted.",
+    "ticket_restored": "Ticket restored.",
+    "taxonomy_missing": "The '{slug}' category type, which holds the support ticket categories, is missing. Restore it before managing support tickets.",
+    "unknown_category": "There is no category {id}.",
+    "not_a_support_category": "'{category}' is not a support ticket category: a ticket must be filed under a category of the '{type}' category type.",
+    "category_inactive": "The category '{category}' is inactive and takes no tickets.",
+    "uncategorised": "Uncategorised",
+    "ticket_finished": "This ticket is resolved or closed and can no longer be edited.",
+    "internal_note_not_allowed": "You may not write internal notes.",
+    "reply_not_allowed": "You may not reply to this ticket.",
+    "closed_reply": "This ticket is closed. Reopen it to reply.",
+    "status_staff_only": "Only the support team may change a ticket's status.",
+    "invalid_transition": "A ticket cannot move from {current} to {target}.",
+    "escalate_finished": "A resolved or closed ticket cannot be escalated.",
+    "already_escalated": "This ticket has been escalated already.",
+    "close_not_allowed": "You may not close this ticket.",
+    "already_closed": "This ticket is closed already.",
+    "reopen_not_allowed": "You may not reopen this ticket.",
+    "not_finished": "Only a resolved or closed ticket can be reopened.",
+    "reopen_merged": "This ticket was merged into another and cannot be reopened. Continue on that ticket.",
+    "reopen_window_passed": "It is too late to reopen this ticket: a ticket can be reopened within {days} day(s) of being closed. Please raise a new ticket.",
+    "merge_into_itself": "A ticket cannot be merged into itself.",
+    "already_merged": "This ticket has been merged into {ticket_no} already.",
+    "target_merged": "Ticket {ticket_no} has itself been merged into another ticket, so nothing can be merged into it.",
+    "feedback_not_requester": "Only the ticket's requester can rate it.",
+    "feedback_not_finished": "A ticket can be rated once it is resolved or closed.",
+    "feedback_given": "This ticket has been rated already.",
+    "unknown_user": "There is no account {id}.",
+    "not_an_agent": "{name} is not an active member of the support team, so cannot be given tickets.",
+    "attachment_not_allowed": "You may not attach files to this ticket.",
+    "attachment_closed": "Files cannot be attached to a closed ticket.",
+    "unknown_message": "This ticket has no reply {id}.",
+    "attachment_type": "Files of type {extension} cannot be attached. Accepted types: {allowed}.",
+    "attachment_too_large": "The file is larger than the {limit} MB limit.",
+    "attachment_limit": "A ticket can hold at most {limit} files.",
+    "attachment_file_missing": "The file is no longer available.",
+    "attachment_remove_not_allowed": "You may not remove this attachment.",
+    "export": {
+      "ticket_no": "Ticket number",
+      "subject": "Subject",
+      "status": "Status",
+      "priority": "Priority",
+      "category": "Category",
+      "requester": "Requester",
+      "requester_email": "Requester email",
+      "assignee": "Assigned to",
+      "source": "Source",
+      "escalated": "Escalated",
+      "replies": "Replies",
+      "attachments": "Attachments",
+      "rating": "Rating",
+      "created_at": "Created",
+      "first_response_at": "First response",
+      "last_reply_at": "Last reply",
+      "resolved_at": "Resolved",
+      "closed_at": "Closed",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "timeline": {
+      "created": "Ticket {ticket_no} was created.",
+      "status_changed": "Status changed from {old} to {new}.",
+      "resolved": "{user} marked the ticket resolved.",
+      "closed": "{user} closed the ticket.",
+      "reopened": "{user} reopened the ticket.",
+      "escalated": "{user} escalated the ticket.",
+      "priority_changed": "Priority changed from {old} to {new}.",
+      "category_changed": "Category changed to {category}.",
+      "category_cleared": "Category removed.",
+      "assigned": "Assigned to {assignee}.",
+      "reassigned": "Reassigned to {assignee}.",
+      "unassigned": "Assignment removed.",
+      "reply_added": "{user} replied.",
+      "internal_note_added": "{user} added an internal note.",
+      "attachment_uploaded": "{user} attached {file}.",
+      "merged_into": "Merged into ticket {ticket_no}.",
+      "merged_from": "Ticket {ticket_no} was merged into this one.",
+      "feedback_submitted": "The requester rated the support {rating} out of 5."
+    }
   }
 }

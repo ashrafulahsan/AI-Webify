@@ -48,6 +48,12 @@ from app.modules.posts.constants import CommentStatus, PostStatus, ReactionType
 from app.modules.roles.constants import SYSTEM_ROLES, role_label_key
 from app.modules.settings.constants import SettingGroup, SettingType
 from app.modules.subscriptions.constants import SubscriptionStatus
+from app.modules.support.constants import (
+    TicketActivityType,
+    TicketPriority,
+    TicketSource,
+    TicketStatus,
+)
 from app.modules.translations.constants import TRANSLATION_KEY_PATTERN
 from app.modules.users.constants import AuthProvider, UserStatus
 from app.shared.custom_fields.constants import FieldType, field_type_label_key
@@ -156,6 +162,10 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.notification_delivery.{d}" for d in DeliveryType),
         *(f"labels.notification_priority.{p}" for p in NotificationPriority),
         *(f"labels.subscription_status.{s}" for s in SubscriptionStatus),
+        *(f"labels.ticket_status.{s}" for s in TicketStatus),
+        *(f"labels.ticket_priority.{p}" for p in TicketPriority),
+        *(f"labels.ticket_source.{s}" for s in TicketSource),
+        *(f"labels.ticket_activity_type.{t}" for t in TicketActivityType),
         # The standard wording of what `NotificationManager.send_event` raises.
         *(
             event_text_key(event, field)
@@ -180,6 +190,15 @@ def _dynamic_keys() -> list[str]:
         # but `get_or_raise` could.
         "resources.notification_recipient",
         "resources.subscription",
+        # The support desk's records; only a ticket and an attachment are
+        # looked up by id, but `get_or_raise` could name any of them.
+        "resources.support_ticket",
+        "resources.support_ticket_attachment",
+        "resources.support_ticket_message",
+        "resources.support_ticket_activity",
+        "resources.support_ticket_assignment",
+        "resources.support_ticket_feedback",
+        "resources.support_ticket_status_history",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

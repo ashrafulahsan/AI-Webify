@@ -100,6 +100,21 @@ class ActivityAction(StrEnum):
     #: Leaving it, by link or on request.
     UNSUBSCRIBE = "unsubscribe"
 
+    # -- Support desk -----------------------------------------------------
+    REPLY = "reply"
+    #: Handing a ticket to someone, or back to the unassigned queue.
+    ASSIGN = "assign"
+    #: Handing it from one person to another.
+    REASSIGN = "reassign"
+    ESCALATE = "escalate"
+    CLOSE = "close"
+    REOPEN = "reopen"
+    MERGE = "merge"
+    #: Rating how a ticket was handled.
+    FEEDBACK = "feedback"
+    #: Attaching a file to a record.
+    UPLOAD = "upload"
+
 
 class ActivityModule(StrEnum):
     """Which part of the platform the action belongs to.
@@ -125,6 +140,8 @@ class ActivityModule(StrEnum):
     NOTIFICATIONS = "notifications"
     #: The newsletter's list; named after the table, as in bwin.
     SUBSCRIPTIONS = "subscriptions"
+    #: The support desk's tickets; named after the module, as in bwin.
+    SUPPORT = "support"
     SYSTEM = "system"
 
 

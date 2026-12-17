@@ -71,8 +71,9 @@ async def remove_test_categories(session: AsyncSession) -> None:
     Every type's slug starts `qa-type-` and every category's `qa-cat-`. Menu
     items filed under one go first, labels and all - a test navigation is a
     `qa-cat-` category of the Menu Category type - and so do a test list's
-    items, their answers and its fields, and the posts filed under a test
-    post category, with their custom fields, comments, reactions and labels.
+    items, their answers and its fields, the posts filed under a test post
+    category, with their custom fields, comments, reactions and labels, and
+    the support tickets filed under a test support category.
     Parents are cut loose before the rows go: a parent pointer refuses to
     dangle.
     """
@@ -136,6 +137,12 @@ async def remove_test_categories(session: AsyncSession) -> None:
     )
     # Custom fields, comments and reactions go with their posts (`CASCADE`).
     await session.execute(text(f"DELETE FROM posts WHERE id IN ({test_posts})"))
+
+    # A ticket's thread, files and history go with it (`CASCADE`).
+    await session.execute(text("""
+            DELETE FROM support_tickets t USING categories c
+            WHERE c.id = t.category_id AND c.slug LIKE 'qa-cat-%'
+            """))
 
     await session.execute(
         text(
@@ -219,6 +226,23 @@ async def remove_test_notifications(session: AsyncSession) -> None:
               )
             """))
     await session.execute(text("DELETE FROM notifications WHERE title LIKE 'qa-%'"))
+    await session.commit()
+
+
+#: Prefix of the subjects of the support tickets tests raise.
+QA_TICKET_PREFIX = "qa-"
+
+
+async def remove_test_support_tickets(session: AsyncSession) -> None:
+    """Delete the support tickets tests raised (subjects start `qa-`),
+    deleted and merged ones included. Their thread, files, timeline and
+    history go with them through the foreign keys; the files' bytes are in
+    the temporary `PRIVATE_UPLOAD_DIR`. Their activity entries stay: the log
+    is append-only."""
+    await session.execute(
+        text("DELETE FROM support_tickets WHERE subject LIKE :pattern"),
+        {"pattern": f"{QA_TICKET_PREFIX}%"},
+    )
     await session.commit()
 
 

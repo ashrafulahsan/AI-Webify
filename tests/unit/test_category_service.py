@@ -91,6 +91,7 @@ def service() -> CategoryService:
     service.list_items = AsyncMock()
     service.list_fields = AsyncMock()
     service.posts = AsyncMock()
+    service.support_tickets = AsyncMock()
     service.repository.descendant_levels.return_value = []
     service.repository.ancestors_of.return_value = []
     service.repository.count_children.return_value = 0
@@ -98,6 +99,7 @@ def service() -> CategoryService:
     service.list_items.count_in_category.return_value = 0
     service.list_fields.count_in_category.return_value = 0
     service.posts.count_in_category.return_value = 0
+    service.support_tickets.count_in_category.return_value = 0
     return service
 
 
@@ -323,6 +325,30 @@ async def test_a_post_category_holding_posts_is_not_deleted(service) -> None:
 
     service.posts.count_in_category.assert_awaited_once_with(category.id)
     service.repository.soft_delete.assert_not_awaited()
+
+
+async def test_a_support_category_holding_tickets_is_not_deleted(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.support_tickets.count_in_category.return_value = 2
+
+    with raises_message(ConflictException, "categories.has_support_tickets"):
+        await service.delete(category.id)
+
+    service.support_tickets.count_in_category.assert_awaited_once_with(category.id)
+    service.repository.soft_delete.assert_not_awaited()
+
+
+async def test_a_support_category_holding_tickets_keeps_its_type(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.types.get.return_value = make_type(id=uuid.uuid4())
+    service.support_tickets.count_in_category.return_value = 1
+
+    with raises_message(BadRequestException, "categories.type_move_support_tickets"):
+        await service.update(category.id, CategoryUpdate(category_type_id=uuid.uuid4()))
+
+    service.repository.update.assert_not_awaited()
 
 
 async def test_a_type_holding_categories_is_not_deleted() -> None:

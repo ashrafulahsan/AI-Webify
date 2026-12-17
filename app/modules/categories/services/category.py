@@ -71,6 +71,7 @@ from app.modules.media.services.picker import MediaPicker
 from app.modules.media.storage.base import StorageBackend
 from app.modules.menus.repositories.menu import MenuRepository
 from app.modules.posts.repositories.post import PostRepository
+from app.modules.support.repositories.ticket import SupportTicketRepository
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.custom_fields import (
     CustomFieldInput,
@@ -131,6 +132,7 @@ class CategoryService:
         self.list_items = ListItemRepository(session)
         self.list_fields = ListFieldRepository(session)
         self.posts = PostRepository(session)
+        self.support_tickets = SupportTicketRepository(session)
 
     # -- Reads ----------------------------------------------------------
 
@@ -702,7 +704,8 @@ class CategoryService:
     ) -> None:
         """Soft delete a category, refusing while anything is filed under it.
 
-        That is its children, menu items, and a list's items and fields.
+        That is its children, menu items, a list's items and fields, posts
+        and support tickets.
 
         Cascading would remove a whole branch with one click; refusing makes
         the administrator look at what they would lose. Its labels and its
@@ -757,6 +760,16 @@ class CategoryService:
                     "categories.has_posts",
                     category=category_name(category),
                     count=posts,
+                )
+            )
+
+        tickets = await self.support_tickets.count_in_category(category.id)
+        if tickets:
+            raise ConflictException(
+                Message(
+                    "categories.has_support_tickets",
+                    category=category_name(category),
+                    count=tickets,
                 )
             )
 
@@ -860,6 +873,10 @@ class CategoryService:
                 raise BadRequestException(Message("categories.type_move_list_entries"))
             if await self.posts.count_in_category(category.id):
                 raise BadRequestException(Message("categories.type_move_posts"))
+            if await self.support_tickets.count_in_category(category.id):
+                raise BadRequestException(
+                    Message("categories.type_move_support_tickets")
+                )
 
         await self._guard_parent(category, parent_id, type_id)
 

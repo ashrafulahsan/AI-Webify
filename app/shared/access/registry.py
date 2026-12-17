@@ -20,6 +20,8 @@ from app.modules.permissions.constants import (
     DataScope,
     split_code,
 )
+from app.modules.support.models.support_ticket import SupportTicket
+from app.modules.support.scopes import TICKET_SCOPE
 from app.modules.users.models.user import User
 from app.modules.users.models.user_details import UserDetails
 from app.modules.users.models.user_identity import UserIdentity
@@ -40,6 +42,9 @@ SCOPED_MODELS: list[tuple[type, str, ScopeRule]] = [
     # -- Content -------------------------------------------------------
     # A library file is its uploader's own.
     (MediaFile, "media", MEDIA_SCOPE),
+    # -- Support -------------------------------------------------------
+    # A ticket is its requester's own, and assigned to whoever works it.
+    (SupportTicket, "ticket", TICKET_SCOPE),
 ]
 
 #: Every scope, narrowest first.

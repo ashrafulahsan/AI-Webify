@@ -102,7 +102,35 @@ def test_only_super_admin_holds_everything() -> None:
 
 
 def test_a_customer_holds_no_staff_permission() -> None:
-    assert set(DEFAULT_ROLE_PERMISSIONS["customer"]) <= set(OWN_ONLY_PERMISSIONS)
+    """A customer reaches their own records only: every grant is either
+    self-service or narrowed to `own`, like their support tickets."""
+    scopes = DEFAULT_GRANT_SCOPES["customer"]
+
+    for code in DEFAULT_ROLE_PERMISSIONS["customer"]:
+        assert code in OWN_ONLY_PERMISSIONS or scopes.get(code) is DataScope.OWN, code
+
+
+def test_a_customer_raises_and_answers_only_their_own_tickets() -> None:
+    granted = set(DEFAULT_ROLE_PERMISSIONS["customer"])
+
+    assert {"ticket.view", "ticket.create", "ticket.reply"} <= granted
+    assert not granted & {"ticket.view_all", "ticket.assign", "ticket.status"}
+    assert not granted & {"ticket.internal_note", "ticket.delete"}
+
+
+def test_the_whole_ticket_queue_is_granted_at_all_only() -> None:
+    """Narrowed, `ticket.view_all` and `ticket.assign` would still filter the
+    rows and hide tickets the desk expects to see."""
+    assert PERMISSION_SCOPES["ticket.view_all"] == (DataScope.ALL,)
+    assert PERMISSION_SCOPES["ticket.assign"] == (DataScope.ALL,)
+
+
+def test_support_runs_the_desk_but_deletes_no_ticket() -> None:
+    granted = set(DEFAULT_ROLE_PERMISSIONS["support"])
+    tickets = {f"ticket.{action}" for action in SYSTEM_PERMISSIONS["ticket"]}
+
+    assert tickets - granted == {"ticket.delete"}
+    assert tickets <= set(DEFAULT_ROLE_PERMISSIONS["admin"])
 
 
 def test_narrower_default_scopes_name_granted_codes() -> None:

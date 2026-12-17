@@ -39,6 +39,9 @@ from app.modules.settings.routers import public_router as public_settings_router
 from app.modules.settings.routers import router as settings_router
 from app.modules.subscriptions.routers import newsletter_router
 from app.modules.subscriptions.routers import router as subscriptions_router
+from app.modules.support.routers import admin_router as support_admin_router
+from app.modules.support.routers import agent_router as support_agent_router
+from app.modules.support.routers import router as support_router
 from app.modules.translations.routers import router as translations_router
 from app.modules.users.routers import router as users_router
 from app.modules.users.routers.user_details import router as user_details_router
@@ -81,3 +84,8 @@ api_router.include_router(notifications_router)
 api_router.include_router(my_notifications_router)
 api_router.include_router(subscriptions_router)
 api_router.include_router(newsletter_router)
+# The desk's routes before the shared ones, as bwin mounts them: the shared
+# `/support/tickets/{ticket_id}` must not shadow a fixed path.
+api_router.include_router(support_admin_router)
+api_router.include_router(support_agent_router)
+api_router.include_router(support_router)

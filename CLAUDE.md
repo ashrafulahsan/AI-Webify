@@ -192,9 +192,12 @@ app/api/v1/router.py   mounts each module's router
   `app/shared/access/registry.py` maps each scoped model to its resource and
   rule, and a session hook applies the filter automatically. A resource that
   is not in the registry can be granted only at `all`. Library files are
-  scoped by uploader. A default grant narrower than `all` goes in
-  `NARROWED_DEFAULT_GRANTS`; so far content-editor's `media.delete` is the
-  only one, at `own`.
+  scoped by uploader; support tickets by requester (`own`) and assignee
+  (`assigned`). A default grant narrower than `all` goes in
+  `NARROWED_DEFAULT_GRANTS`: content-editor's `media.delete` and the
+  customer's `ticket.view|create|reply`, all at `own`. A code that must
+  not be narrowed is pinned in `PERMISSION_SCOPES`, as `ticket.view_all`
+  and `ticket.assign` are to `all`.
 - **Rank policy (`app/modules/roles/policy.py`).** Each role has a level:
   super-admin 100, admin 90, support 60, content-editor 50, customer 10.
   Services call `ensure_can_manage`, `ensure_outranks`,
@@ -212,7 +215,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are fifteen schema revisions and ten data
+- **Revisions.** There are sixteen schema revisions and eleven data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -251,6 +254,12 @@ The log is append-only.
     manager; support `view`) and the newsletter's four settings in the
     `newsletter` group, system and not public: the confirmation and
     unsubscribe pages (`url`) and the signup's rate limit.
+  - **Eleventh.** Seeds the fourteen `ticket.*` codes (super-admin and
+    admin all, support all but `ticket.delete`, customer
+    `ticket.view|create|reply` at `own`), the four `support` settings
+    (reopen window, attachment size, count and types; system, not public),
+    and the Support Ticket category type (pinned id, slug
+    `support-ticket`, en and bn labels) with five starting topics.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -274,6 +283,9 @@ The log is append-only.
 - **Every uploaded file is a library row** (`media_files`, module
   `app/modules/media`). Records refer to a file by its id, never by a URL
   of their own: a category's `image_media_id`, a gallery's items and cover.
+  The one exception is a support ticket's attachments (see Support
+  tickets): the library is served publicly and readable by every
+  `media.view` holder, which a customer's files must not be.
   - **Checks.** `FileUploadService` inspects an upload before storing it.
     The extension must be in `formats.FORMATS`, the first bytes must match
     it, and the size must be under the kind's limit (`MAX_IMAGE_SIZE_MB`,
@@ -437,7 +449,8 @@ Ported from bwin's settings; the table is `settings`.
   form's rate limit reads two through `SettingService.integer`, which falls
   back to a default when one is missing or no longer a number; the
   newsletter reads its rate limit the same way and its two pages through
-  `SettingService.text` (blank is the default). bwin's
+  `SettingService.text` (blank is the default); the support desk reads its
+  four (`SupportSettingKey`) the same ways. bwin's
   integration groups (SMTP, social sign-in, payments, Zoom, Google
   Translate) were left out because webify has none of those features;
   `.env` still configures auth (`FRONTEND_URL`, device limits).
@@ -540,6 +553,63 @@ Ported from bwin's subscriptions; the table is `subscriptions`.
   as password recovery does. Nothing sends to the list yet;
   `SubscriptionService.unsubscribe_link` is what a send would use.
 
+### Support tickets (`app/modules/support`)
+
+Ported from bwin's support tickets, with its student as the **requester**
+(`requester_id`), its trainer as an **agent** and its course left out. Seven
+tables: `support_tickets` and its `messages`, `attachments`, `activities`,
+`assignments`, `status_history` and `feedback`.
+
+- **Who may do what** is split three ways. The route checks the code; the
+  data scope (`SupportTicketScope`: `own` is the requester, `assigned` the
+  assignee) narrows every query; `policy.py` answers, as pure functions,
+  what neither can: whether *this* ticket is the caller's to close,
+  reopen, rate, edit or remove a file from. `scope_for` gives the widest
+  reach (`ticket.view_all` or `ticket.assign` open the whole queue), and
+  `is_staff` is anyone reaching past their own tickets. A ticket out of
+  reach is `NotFoundException("support_ticket")`, never a 403.
+- **One write, four records.** A workflow move writes the status history,
+  a timeline line, a system line in the thread and the activity log
+  together (`_record_status_move`, `_record_handover`); `TicketTimeline`
+  writes the module's own tables and never commits. A timeline line or
+  system line stores its `Message` key and params next to the English, and
+  the read schemas render it again in the reader's language.
+  `clock_timestamp()` stamps these append-only rows, so their order holds
+  within one transaction.
+- **The lifecycle** is `STATUS_TRANSITIONS` (`can_transition`): never back
+  to `open`, `closed` left only by `reopen`, which keeps to the
+  `support_ticket_reopen_days` window from `closed_at` (0 never, negative
+  without a limit) and refuses a merged ticket. `status_after_reply` turns
+  the ticket round on a reply; an escalated ticket is moved only on
+  purpose. Unlike bwin, a requester's reply to an untouched ticket leaves
+  it `open`, and a ticket is assigned only to an active account that is
+  staff (`_require_agent`).
+- **Internal notes** need `ticket.internal_note` to write and to read; the
+  thread and the timeline are filtered by the same decision
+  (`get_detail`), so the trace of a note does not leak either.
+- **Numbers** are `TKT-<year>-<6 digits>` from `next_ticket_no`, under a
+  transaction-level advisory lock per year and `@unscoped_lookup`, so a
+  customer's narrowed session still counts every ticket.
+- **Attachments are not library files.** They are stored through
+  `LocalStorageBackend` under `PRIVATE_UPLOAD_DIR`
+  (`support_tickets/<ticket hex>/<uuid>.<ext>`), checked by
+  `FileUploadService` (the extension must be in the settings' list and in
+  `formats.FORMATS`, the bytes must match) and served only by the
+  download route, with `nosniff`. Bytes are written before the row and
+  deleted again if the transaction fails; a removed attachment keeps its
+  row (soft delete) and loses its bytes after the commit.
+- **Merging** moves the duplicate's replies and files to the target, moves
+  the counters, closes the duplicate and points it there
+  (`merged_into_id`).
+- **The CSV export** goes through `list_tickets`, so it holds only what
+  the caller may open, renders headings and labels in the reader's
+  language, and makes cells that would start a spreadsheet formula inert
+  (`safe_cell`).
+- **Categories know about tickets.** A ticket's topic is a category of the
+  Support Ticket type (`SupportTaxonomy`, by pinned id then slug), and
+  `CategoryService` refuses to delete a category, or move it to another
+  type, while live tickets are filed under it.
+
 ## psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -574,7 +644,9 @@ refuses a test file outside both folders.
     `test_role_service.py`.
 - **Integration tests (`tests/integration`)** call the real API through
   `TestClient` against `webifydb_test`. Uploads go to a temporary
-  `UPLOAD_DIR` that `tests/conftest.py` removes when the run ends.
+  `UPLOAD_DIR`, and ticket attachments to a temporary
+  `PRIVATE_UPLOAD_DIR`, which `tests/conftest.py` removes when the run
+  ends.
   - `support.py` holds the demo-account constants (`SUPER_ADMIN`, `ADMIN`,
     `SUPPORT`, `EDITOR`, `CUSTOMER`, `SUSPENDED`), `PASSWORD`,
     `unique_email()`, `sign_in` and `bearer`.
@@ -592,7 +664,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 93% when 94.1% was measured.
+  `fail_under` in `pyproject.toml`, which was 94% when 94.6% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -601,11 +673,12 @@ refuses a test file outside both folders.
   - translation keys go in the `qa.` namespace;
   - category types start with `qa-type-`, categories with `qa-cat-` and
     galleries with `qa-gal-`. A test navigation or list is a `qa-cat-`
-    category of the Menu or List Category type, and a test post category
-    one of the Post Category type; `remove_test_categories()` removes the
-    menu items, list items (with their answers), list fields and posts
-    (with their comments and reactions) filed under one, and their labels,
-    before the categories;
+    category of the Menu or List Category type, and a test post or support
+    category one of the Post or Support Ticket Category type;
+    `remove_test_categories()` removes the menu items, list items (with
+    their answers), list fields, posts (with their comments and reactions)
+    and support tickets filed under one, and their labels, before the
+    categories;
   - uploaded files are named with `qa_file()`, so their names start with
     `qa-`. `remove_test_media()` and `remove_test_galleries()` in
     `support.py` delete the rows and labels; the bytes go to a temporary
@@ -621,6 +694,12 @@ refuses a test file outside both folders.
     `remove_test_subscriptions()` deletes; each signup comes from an
     `X-Forwarded-For` address of its own, and the tests catch the
     confirmation links by swapping the service module's `default_sender`;
+  - support tickets' subjects start with `qa-`;
+    `remove_test_support_tickets()` deletes them, deleted and merged ones
+    included, and everything that hangs off them goes through the foreign
+    keys. A test that needs another customer uses a fresh `unique_email()`
+    account; one that needs a ticket closed long ago moves that ticket's
+    `closed_at`, never the reopen setting;
   - notifications' titles start with `qa-`; `remove_test_notifications()`
     deletes them with their labels (recipient rows cascade). A test that
     counts what an account received uses a fresh `unique_email()`

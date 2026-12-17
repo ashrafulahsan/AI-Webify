@@ -86,6 +86,9 @@ class SettingGroup(StrEnum):
     #: The newsletter's pages and signup limit; read by the subscriptions
     #: module, never shown on the website.
     NEWSLETTER = "newsletter"
+    #: The support desk's reopen window and attachment rules; read by the
+    #: support module, never shown on the website.
+    SUPPORT = "support"
     SOCIAL = "social"
     HEADER = "header"
     FOOTER = "footer"

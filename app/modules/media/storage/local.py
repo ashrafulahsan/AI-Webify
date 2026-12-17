@@ -30,6 +30,11 @@ class LocalStorageBackend(StorageBackend):
     async def delete(self, key: str) -> None:
         self._resolve(key).unlink(missing_ok=True)
 
+    def path(self, key: str) -> Path:
+        """The file `key` names, checked to lie inside `base_dir`; for a
+        module that serves its files itself, as support attachments are."""
+        return self._resolve(key)
+
     @staticmethod
     def _copy(source: BinaryIO, destination: Path) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)

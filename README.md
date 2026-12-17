@@ -48,6 +48,11 @@ as `bwin_apis`:
   unsubscribe link, and the list for staff: search and filters, counts,
   addresses added, confirmed, unsubscribed or retired by hand, and a rate
   limit per connection.
+- **Support tickets** - customers raise tickets under the desk's topics
+  and talk them through with the support team: replies, files, internal
+  notes the customer never sees, assignment, priority, escalation, a
+  status lifecycle with a reopen window, merging duplicates, a rating once
+  it is done, and the desk's reports and CSV export.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -169,9 +174,10 @@ app/
     inquiries/     the contact forms' submissions and the inbox
     notifications/ announcements, their recipients, and each account's own
     subscriptions/ the newsletter: signup, confirmation, unsubscribe, the list
+    support/       support tickets: the thread, files, workflow and reports
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: fifteen schema revisions, ten data revisions
+alembic/         migrations: sixteen schema revisions, eleven data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -190,40 +196,47 @@ route uses any more is deleted with its grants. Permissions created through
 
 ## Database
 
-| Table                     | Holds                                                         |
-| ------------------------- | ------------------------------------------------------------- |
-| `users`                   | accounts; soft-deleted                                        |
-| `user_identities`         | Google/Facebook sign-ins linked to an account                 |
-| `user_details`            | optional profile: address, work, education, links             |
-| `user_roles`              | roles each account holds                                      |
-| `user_devices`            | devices an account signed in on                               |
-| `roles`                   | roles, with a level 0-100; soft-deleted                       |
-| `permissions`             | `resource.action` codes                                       |
-| `role_permissions`        | grants, each at a data scope                                  |
-| `refresh_tokens`          | hashed refresh tokens and why each was revoked                |
-| `password_reset_tokens`   | hashed reset links and one-time codes                         |
-| `translations`            | every message and label, per key and language                 |
-| `activity_logs`           | the audit trail                                               |
-| `category_types`          | taxonomies, such as "Blog Topics"; soft-deleted               |
-| `categories`              | the tree in each type: parent, order, image; soft-deleted     |
-| `category_custom_fields`  | each category's own typed fields and their values             |
-| `media_files`             | the media library: one row per stored file; soft-deleted      |
-| `galleries`               | named, ordered selections of library files; soft-deleted      |
-| `gallery_items`           | each gallery's files, in order                                |
-| `menus`                   | navigation items: menu, parent, order, link; soft-deleted     |
-| `list_fields`             | each list's form: typed fields, options; soft-deleted         |
-| `list_items`              | each list's entries: title, link, picture; soft-deleted       |
-| `list_item_values`        | each item's answer to each field of its list                  |
-| `posts`                   | posts: text, picture, video, order, status; soft-deleted      |
-| `post_custom_fields`      | each post's own typed fields and their values                 |
-| `post_comments`           | readers' comments and replies, moderated; soft-deleted        |
-| `post_reactions`          | one reaction per account and post                             |
-| `settings`                | site settings: typed value or library image, group, order     |
-| `contact_inquiries`       | contact form submissions and their handling; soft-deleted     |
-| `notifications`           | announcements: text, audience, schedule, totals; soft-deleted |
-| `notification_recipients` | one per account reached: read, viewed, archived               |
-| `subscriptions`           | newsletter addresses: status, consent, language; soft-deleted |
-| `alembic_version`         | the applied migration                                         |
+| Table                           | Holds                                                               |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `users`                         | accounts; soft-deleted                                              |
+| `user_identities`               | Google/Facebook sign-ins linked to an account                       |
+| `user_details`                  | optional profile: address, work, education, links                   |
+| `user_roles`                    | roles each account holds                                            |
+| `user_devices`                  | devices an account signed in on                                     |
+| `roles`                         | roles, with a level 0-100; soft-deleted                             |
+| `permissions`                   | `resource.action` codes                                             |
+| `role_permissions`              | grants, each at a data scope                                        |
+| `refresh_tokens`                | hashed refresh tokens and why each was revoked                      |
+| `password_reset_tokens`         | hashed reset links and one-time codes                               |
+| `translations`                  | every message and label, per key and language                       |
+| `activity_logs`                 | the audit trail                                                     |
+| `category_types`                | taxonomies, such as "Blog Topics"; soft-deleted                     |
+| `categories`                    | the tree in each type: parent, order, image; soft-deleted           |
+| `category_custom_fields`        | each category's own typed fields and their values                   |
+| `media_files`                   | the media library: one row per stored file; soft-deleted            |
+| `galleries`                     | named, ordered selections of library files; soft-deleted            |
+| `gallery_items`                 | each gallery's files, in order                                      |
+| `menus`                         | navigation items: menu, parent, order, link; soft-deleted           |
+| `list_fields`                   | each list's form: typed fields, options; soft-deleted               |
+| `list_items`                    | each list's entries: title, link, picture; soft-deleted             |
+| `list_item_values`              | each item's answer to each field of its list                        |
+| `posts`                         | posts: text, picture, video, order, status; soft-deleted            |
+| `post_custom_fields`            | each post's own typed fields and their values                       |
+| `post_comments`                 | readers' comments and replies, moderated; soft-deleted              |
+| `post_reactions`                | one reaction per account and post                                   |
+| `settings`                      | site settings: typed value or library image, group, order           |
+| `contact_inquiries`             | contact form submissions and their handling; soft-deleted           |
+| `notifications`                 | announcements: text, audience, schedule, totals; soft-deleted       |
+| `notification_recipients`       | one per account reached: read, viewed, archived                     |
+| `subscriptions`                 | newsletter addresses: status, consent, language; soft-deleted       |
+| `support_tickets`               | tickets: text, topic, people, status, priority, dates; soft-deleted |
+| `support_ticket_messages`       | each ticket's thread: replies, internal notes, system lines         |
+| `support_ticket_attachments`    | files attached to a ticket or a reply; soft-deleted                 |
+| `support_ticket_activities`     | each ticket's timeline, in either language                          |
+| `support_ticket_assignments`    | every handover, with its reason                                     |
+| `support_ticket_status_history` | every status move, with its remarks                                 |
+| `support_ticket_feedback`       | the requester's one rating of a finished ticket                     |
+| `alembic_version`               | the applied migration                                               |
 
 ## Categories, media, galleries, menus, lists, posts, settings and contact forms
 
@@ -496,6 +509,60 @@ Ported from bwin's subscriptions, in a table named `subscriptions`.
   deleted row still holds its address, and signing up again revives it.
 - **Who.** Admins and content editors hold every `subscription.*` code,
   as bwin's content manager does; support reads the list.
+
+## Support tickets
+
+Ported from bwin's support tickets, with its student as the **requester**
+and its trainer as an **agent**; the tables are `support_tickets` and
+`support_ticket_*`.
+
+- **Raising** (`POST /support/tickets`, `ticket.create`). A ticket opens
+  as `open` at `medium`, numbered `TKT-<year>-<000001>`; the requester
+  cannot choose either. It may be filed under a category of the seeded
+  **Support Ticket** type (`GET /support/categories`): technical, website,
+  account, payment, general. The desk raises one for a customer with
+  `POST /support/admin/tickets` (`ticket.assign`), choosing priority and
+  assignee.
+- **Who sees what.** One set of routes (`/support/tickets...`,
+  `ticket.view`) serves everyone: a customer's grant is at `own` (the
+  tickets raised by or for them), an agent's may be at `assigned`, the
+  desk's at `all`; `ticket.view_all` and `ticket.assign` open the whole
+  queue. A ticket out of reach is `404`, never `403`.
+- **The thread.** `POST /support/tickets/{id}/reply` (`ticket.reply`)
+  turns the ticket round: the desk answering leaves it
+  `waiting_for_customer`, the requester answering hands it back
+  (`in_progress`), and the requester writing on a resolved ticket reopens
+  it. `POST .../internal-note` (`ticket.internal_note`) writes what the
+  requester never sees, nor its trace on the timeline. Status moves,
+  handovers and merges also appear in the thread as system lines, in the
+  reader's language.
+- **The workflow.** `PATCH .../status` (`ticket.status`) keeps to the
+  lifecycle: a ticket never goes back to `open`, and `closed` is left only
+  by a reopen. `PATCH .../assign` (only to active staff), `.../priority`,
+  `.../category` and `.../escalate` (once, with a reason) each record the
+  move in the ticket's history, timeline and the activity log. The
+  requester, the assignee or the desk may `POST .../close` and
+  `.../reopen`, within `support_ticket_reopen_days` of closing (7). A
+  duplicate is merged into another (`POST .../merge`): its replies and
+  files move, and it stays closed, pointing where they went.
+- **Feedback.** The requester rates a resolved or closed ticket once,
+  1 to 5 (`POST .../feedback`).
+- **Files.** `POST .../attachments` takes a file the settings allow
+  (type, `support_ticket_max_upload_mb`, `support_ticket_max_attachments`)
+  whose first bytes match its type. Attachments are kept out of the media
+  library, which the website serves publicly: they go under
+  `PRIVATE_UPLOAD_DIR` and are served only by
+  `GET /support/attachments/{id}/download`, which checks the caller's
+  right to the ticket each time.
+- **The desk.** `GET /support/my-tickets` and `/my-statistics` (an agent's
+  own queue), `GET /support/admin/tickets` (`ticket.view_all`, with
+  `unassigned`), `.../assignments` and `.../status-history`,
+  `GET /support/reports` (`ticket.report`) and `/reports/export`
+  (`ticket.export`, CSV in the reader's language, cells made inert for
+  spreadsheets), `DELETE` and `POST .../restore` (`ticket.delete`).
+- **Who.** Admins hold every `ticket.*` code; support all but
+  `ticket.delete`; customers `ticket.view`, `ticket.create` and
+  `ticket.reply` at `own`, as bwin's students.
 
 ## Tests
 

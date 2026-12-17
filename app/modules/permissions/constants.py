@@ -76,6 +76,21 @@ class PermissionAction(StrEnum):
     EXPORT = "export"
     #: Take content live, pull it back, or retire it.
     PUBLISH = "publish"
+    # -- The support desk's own verbs, as in bwin -----------------------
+    #: See every ticket, whoever raised or works it.
+    VIEW_ALL = "view_all"
+    REPLY = "reply"
+    #: Move a ticket through its lifecycle.
+    STATUS = "status"
+    PRIORITY = "priority"
+    #: File a ticket under another category.
+    CATEGORY = "category"
+    ESCALATE = "escalate"
+    #: Read and write the notes staff keep from the requester.
+    INTERNAL_NOTE = "internal_note"
+    MERGE = "merge"
+    #: Read the statistics.
+    REPORT = "report"
 
 
 class PermissionResource(StrEnum):
@@ -109,6 +124,8 @@ class PermissionResource(StrEnum):
     NOTIFICATION = "notification"
     #: The newsletter's list of addresses; signing up needs no account.
     SUBSCRIPTION = "subscription"
+    #: Support tickets: raising, answering and working them.
+    TICKET = "ticket"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -150,6 +167,26 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     # unsubscribes or retires one by hand. Signing up, confirming and
     # unsubscribing through `/newsletter` need no account.
     PermissionResource.SUBSCRIPTION: ["view", "create", "update", "delete"],
+    # bwin's fourteen. `view` reaches as far as its grant's scope (own,
+    # assigned, all); `view_all` and `assign` open the whole queue. Each
+    # workflow move has its own code, so a role gets the part of the desk it
+    # works.
+    PermissionResource.TICKET: [
+        "view",
+        "view_all",
+        "create",
+        "reply",
+        "assign",
+        "status",
+        "priority",
+        "category",
+        "escalate",
+        "internal_note",
+        "merge",
+        "export",
+        "report",
+        "delete",
+    ],
 }
 
 
@@ -281,7 +318,18 @@ OWN_ONLY_PERMISSIONS: list[str] = [*SELF_SERVICE_PERMISSIONS]
 #: first.
 PERMISSION_SCOPES: dict[str, tuple[DataScope, ...]] = {
     **dict.fromkeys(OWN_ONLY_PERMISSIONS, (DataScope.OWN,)),
+    # Both open the whole ticket queue (`app.modules.support.policy`), as in
+    # bwin. Narrowed, they would still filter the rows and hide tickets the
+    # desk expects to see.
+    "ticket.view_all": (DataScope.ALL,),
+    "ticket.assign": (DataScope.ALL,),
 }
+
+#: Every code of the support desk, which administrators hold in full.
+_ALL_TICKET_CODES = [
+    f"{PermissionResource.TICKET}{CODE_SEPARATOR}{action}"
+    for action in SYSTEM_PERMISSIONS[PermissionResource.TICKET]
+]
 
 #: Default grants applied when the platform is seeded. Administrators can
 #: change any of this afterwards; it is a starting point, not a constraint.
@@ -308,6 +356,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("inquiry", "view", "update", "delete"),
         *_codes_for("notification", "view", "create", "update", "delete"),
         *_codes_for("subscription", "view", "create", "update", "delete"),
+        *_ALL_TICKET_CODES,
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -315,6 +364,8 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # inquiries and moves them along, but deleting is an admin's call. Sees
     # what was announced, so it can answer about it, but sends nothing. Looks
     # an address up on the newsletter's list when somebody asks about it.
+    # Works the whole support desk, as in bwin, except deleting tickets,
+    # which is an admin's call.
     "support": [
         *_codes_for("user", "view"),
         *_codes_for("activity_log", "view"),
@@ -322,6 +373,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("inquiry", "view", "update"),
         *_codes_for("notification", "view"),
         *_codes_for("subscription", "view"),
+        *[code for code in _ALL_TICKET_CODES if code != "ticket.delete"],
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding
@@ -350,8 +402,12 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other
-    # own-account routes; no staff screen is theirs.
-    "customer": [*SELF_SERVICE_PERMISSIONS],
+    # own-account routes; no staff screen is theirs. They raise tickets, read
+    # them and reply, at `own` (NARROWED_DEFAULT_GRANTS), as bwin's students.
+    "customer": [
+        *_codes_for("ticket", "view", "create", "reply"),
+        *SELF_SERVICE_PERMISSIONS,
+    ],
 }
 
 
@@ -363,6 +419,10 @@ def _scoped(scope: DataScope, *codes: str) -> dict[str, DataScope]:
 NARROWED_DEFAULT_GRANTS: dict[str, dict[str, DataScope]] = {
     # Deletes the files they uploaded, not the ones others did.
     "content-editor": _scoped(DataScope.OWN, "media.delete"),
+    # Their own tickets: the ones raised by them or for them.
+    "customer": _scoped(
+        DataScope.OWN, *_codes_for("ticket", "view", "create", "reply")
+    ),
 }
 
 #: The scope of each default grant, where it is narrower than `all`.
