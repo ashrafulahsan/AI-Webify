@@ -112,6 +112,7 @@ class ActivityModule(StrEnum):
     MENUS = "menus"
     LISTS = "lists"
     POSTS = "posts"
+    SETTINGS = "settings"
     SYSTEM = "system"
 
 

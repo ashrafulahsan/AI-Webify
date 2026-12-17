@@ -54,7 +54,8 @@
     "list_field": "List field",
     "post": "Post",
     "post_comment": "Comment",
-    "post_reaction": "Reaction"
+    "post_reaction": "Reaction",
+    "setting": "Setting"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -119,7 +120,14 @@
     "youtube_link_invalid": "Give a link to a YouTube video.",
     "featured_video_twice": "Give a YouTube link or a library video, not both.",
     "content_blank": "The content cannot be blank.",
-    "comment_blank": "The comment cannot be blank."
+    "comment_blank": "The comment cannot be blank.",
+    "secret_placeholder": "That is the placeholder shown for a secret, not its value. Leave the setting out to keep the current one.",
+    "keys_repeated": "A key is listed twice.",
+    "setting_key_reserved": "That key is reserved; choose another.",
+    "secret_type": "Only a text setting can be a secret.",
+    "secret_public": "A secret cannot be shown on the website.",
+    "secret_translatable": "A secret cannot be translated.",
+    "type_not_translatable": "Only a text setting can be translated."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -410,6 +418,15 @@
       "comment_moderated": "Set a comment on the post {post} to {status}.",
       "comment_deleted": "Deleted a comment on the post {post}.",
       "comment_restored": "Restored a comment on the post {post}."
+    },
+    "settings": {
+      "created": "Created the setting {setting}.",
+      "updated": "Changed the setting {setting}.",
+      "bulk_updated": "Changed the settings {settings}.",
+      "made_public": "Showed the setting {setting} on the website.",
+      "made_private": "Stopped showing the setting {setting} on the website.",
+      "reordered": "Reordered the {group} settings.",
+      "deleted": "Deleted the setting {setting}."
     }
   },
   "labels": {
@@ -438,7 +455,8 @@
       "list": "list items",
       "list_field": "list fields",
       "post": "posts",
-      "post_comment": "post comments"
+      "post_comment": "post comments",
+      "setting": "settings"
     },
     "permission_group": {
       "user": "Users",
@@ -453,7 +471,8 @@
       "list": "List items",
       "list_field": "List fields",
       "post": "Posts",
-      "post_comment": "Post comments"
+      "post_comment": "Post comments",
+      "setting": "Settings"
     },
     "permission": {
       "user": {
@@ -637,6 +656,20 @@
         "delete": {
           "description": "Delete and restore anyone's comments."
         }
+      },
+      "setting": {
+        "view": {
+          "description": "See every site setting; secret values stay masked."
+        },
+        "create": {
+          "description": "Add settings of one's own, in any group."
+        },
+        "update": {
+          "description": "Change settings' values, pictures, visibility and order."
+        },
+        "delete": {
+          "description": "Delete settings that did not ship with the platform."
+        }
       }
     },
     "role": {
@@ -712,7 +745,8 @@
       "galleries": "Galleries",
       "menus": "Menus",
       "lists": "Lists",
-      "posts": "Posts"
+      "posts": "Posts",
+      "settings": "Settings"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -791,7 +825,8 @@
       "post_image": "Post image",
       "post_video": "Post video",
       "post_og_image": "Post social image",
-      "post_field": "Post image field"
+      "post_field": "Post image field",
+      "setting_image": "Site setting image"
     },
     "gallery_status": {
       "active": "Active",
@@ -822,6 +857,29 @@
       "wow": "Wow",
       "sad": "Sad",
       "angry": "Angry"
+    },
+    "setting_type": {
+      "string": "Text",
+      "text": "Long text",
+      "html": "HTML",
+      "boolean": "On / off",
+      "integer": "Whole number",
+      "decimal": "Decimal number",
+      "json": "JSON",
+      "url": "Link",
+      "email": "Email address",
+      "color": "Color",
+      "image": "Image",
+      "menu": "Navigation"
+    },
+    "setting_group": {
+      "general": "General",
+      "contact": "Contact",
+      "social": "Social links",
+      "header": "Header",
+      "footer": "Footer",
+      "seo": "Search & analytics",
+      "appearance": "Appearance"
     }
   },
   "media": {
@@ -1027,5 +1085,31 @@
     "reorder_mismatch": "List every post of the same category exactly once, this one included.",
     "comments_closed": "'{post}' is closed to comments.",
     "comment_parent_invalid": "You can reply only to a shown top-level comment of the same post."
+  },
+  "settings": {
+    "fetched": "Settings fetched.",
+    "groups_fetched": "Settings groups fetched.",
+    "setting_fetched": "Setting fetched.",
+    "created": "Setting created.",
+    "updated": "Setting updated.",
+    "bulk_updated": "Settings saved.",
+    "made_public": "The setting is now shown on the website.",
+    "made_private": "The setting is no longer shown on the website.",
+    "image_updated": "Image updated.",
+    "reordered": "Settings reordered.",
+    "deleted": "Setting deleted.",
+    "unknown_group": "There is no settings group '{group}'.",
+    "unknown_keys": "Unknown settings: {keys}. Nothing was saved.",
+    "key_taken": "A setting with the key '{key}' already exists.",
+    "system_undeletable": "'{setting}' comes with the platform and cannot be deleted. Clear its value instead.",
+    "secret_cannot_be_public": "'{setting}' is a secret and cannot be shown on the website.",
+    "not_an_image": "'{setting}' does not hold an image.",
+    "reorder_mismatch": "List every setting of the group once, in the new order.",
+    "expects_integer": "'{field}' expects a whole number, and '{value}' is not one.",
+    "expects_decimal": "'{field}' expects a number with up to two decimal places, such as 4.80, and '{value}' is not one.",
+    "expects_json": "'{field}' expects valid JSON.",
+    "expects_color": "'{field}' expects a color such as #2563eb, and '{value}' is not one.",
+    "expects_media_id": "'{field}' expects the id of an image in the media library.",
+    "unknown_menu": "'{field}' expects an active navigation, and '{value}' is not one. Use the slug of a Menu Category category."
   }
 }

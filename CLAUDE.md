@@ -115,6 +115,8 @@ app/api/v1/router.py   mounts each module's router
     slug;
   - `labels.post.<slug>.title|excerpt|content`, plus the metadata's text:
     `meta_title|meta_description|meta_keywords|og_title|og_description`;
+  - `labels.setting.<key>.label|description`, and `.value` for a
+    translatable setting; a key never changes, so nothing moves;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -126,7 +128,8 @@ app/api/v1/router.py   mounts each module's router
   A new enum value, permission resource or permission action needs its
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
-  galleries, library files, menu items, list items and fields, posts)
+  galleries, library files, menu items, list items and fields, posts,
+  settings)
   writes them with `LabelWriter`:
   `write()` the request language's text on create and update,
   `move_prefix()` when the slug changes, `remove_prefix()` when the row is
@@ -201,7 +204,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are eleven schema revisions and six data
+- **Revisions.** There are twelve schema revisions and seven data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -224,6 +227,10 @@ The log is append-only.
     action) and `post_comment.*`. Admin gets all of them; content-editor
     gets `post.view|create|update` and `post_comment.view|update`, so it
     writes posts and moderates comments but neither publishes nor deletes.
+  - **Seventh.** Seeds 35 site settings with values (seven groups, each
+    system and public, en and bn labels, bn values for the translatable
+    ones) and `setting.*`. Super-admin and admin get all four;
+    content-editor none, as in bwin.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -384,6 +391,33 @@ Ported from bwin's blogs, without the blog/article `type`.
   `category` includes subcategories; `order=latest|manual`),
   `/public/posts/{slug}` and `/public/posts/{slug}/comments`.
 
+### Settings (`app/modules/settings`)
+
+Ported from bwin's settings; the table is `settings`.
+
+- **One value per row**, text in `value`, read by `value_type`
+  (`SettingType`). `values.clean_value` checks and normalizes every write
+  (booleans to `true`/`false`, decimals to two places, colors lower
+  case); `typed_value` types it for the website. An `image` setting holds
+  a library file in `media_file_id` (listed in `usage.py`); a `menu`
+  setting holds a Menu Category category's slug, checked on write.
+- **Flags.** `is_system` (seeded: cannot be deleted, only cleared),
+  `is_secret` (text only; masked as `********` in every response, never
+  public or translated, redacted in the activity log, and the mask is
+  refused as a value), `is_public` (served by `/public/settings`),
+  `is_translatable` (text types only; the value is a label per language,
+  the column holds the default language, as for posts).
+- **Groups** are free text; `SettingGroup` names the seeded ones, which
+  sort first and have `labels.setting_group.*`. A group exists while a
+  row carries it. `sort_order` from 0 within a group, with a reorder.
+- **Saving a form** (`PATCH /settings`) checks every value before writing
+  any and logs one entry naming the changed settings; an unchanged value
+  writes nothing.
+- **Nothing in the API reads a setting yet**: the website does. bwin's
+  integration groups (SMTP, social sign-in, payments, Zoom, Google
+  Translate) were left out because webify has none of those features;
+  `.env` still configures auth (`FRONTEND_URL`, device limits).
+
 ### psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -436,7 +470,7 @@ refuses a test file outside both folders.
     role without the permission, a validation error, and a `?lang=bn`
     response.
 - **Coverage.** `pytest --cov` measures `app/` with branches and fails under
-  `fail_under` in `pyproject.toml`, which was 91% when 92.9% was measured.
+  `fail_under` in `pyproject.toml`, which was 92% when 93.2% was measured.
   Raise it as coverage grows; never lower it to get a change through.
 - **Clean up what a test creates.** The database persists between runs, so
   name test data for cleanup and remove it in fixtures:
@@ -454,6 +488,9 @@ refuses a test file outside both folders.
     `qa-`. `remove_test_media()` and `remove_test_galleries()` in
     `support.py` delete the rows and labels; the bytes go to a temporary
     `UPLOAD_DIR`;
+  - settings' keys start with `qa_`; `remove_test_settings()` deletes
+    them with their labels. Tests read the seeded settings but never
+    change their values;
   - accounts use `unique_email()`.
 
   Don't change the seeded demo accounts. Password reset is throttled per

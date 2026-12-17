@@ -32,6 +32,10 @@ as `bwin_apis`:
   scheduled, with text in either language, a picture and a featured video
   (YouTube or the library), custom fields, search and social metadata, an
   editors' order, and readers' moderated comments and reactions.
+- **Site settings** - the website's name, logo, contact details, social
+  links, header, footer, search and appearance settings, seeded with
+  working values: typed and checked, text in either language, secrets
+  masked, and read by the website in one request.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -115,7 +119,9 @@ The language comes from `?lang=bn`, then `Accept-Language`, then `en`.
   description under `labels.menu.<id>.*`, a list item's under
   `labels.list_item.<slug>.*`, a list field's name under
   `labels.list_field.<id>.name`, and a post's title, excerpt, content and
-  metadata text under `labels.post.<slug>.*`.
+  metadata text under `labels.post.<slug>.*`. A setting's label and
+  description, and the value of a translatable one, are under
+  `labels.setting.<key>.*`.
 - **Validation errors** map to `validation.<pydantic error type>`, with the
   error's context as parameters (`{min_length}`), falling back to
   `validation.invalid`.
@@ -147,9 +153,10 @@ app/
     menus/         the website's navigations and their items
     lists/         lists: their fields (forms) and their items' answers
     posts/         posts, their comments and reactions
+    settings/      site settings and what the website reads of them
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: eleven schema revisions, six data revisions
+alembic/         migrations: twelve schema revisions, seven data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -196,9 +203,10 @@ route uses any more is deleted with its grants. Permissions created through
 | `post_custom_fields`     | each post's own typed fields and their values             |
 | `post_comments`          | readers' comments and replies, moderated; soft-deleted    |
 | `post_reactions`         | one reaction per account and post                         |
+| `settings`               | site settings: typed value or library image, group, order |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories, media, galleries, menus, lists and posts
+## Categories, media, galleries, menus, lists, posts and settings
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -336,6 +344,28 @@ route uses any more is deleted with its grants. Permissions created through
   - **What is refused.** Filing a post under a category of another type or
     an inactive one; deleting a category, or moving it to another type,
     while live posts are filed under it.
+- **Site settings** (`/api/v1/settings`, `setting.*`) are bwin's settings,
+  in a table named `settings`.
+  - **Seeded.** A migration adds 35 settings with working values in seven
+    groups: general (name, tagline, description, address, logo, favicon,
+    time zone, posts per page, maintenance mode and message), contact,
+    social links, header (navigation, button, sticky), footer (about
+    text, navigation, copyright), search & analytics, and appearance
+    (colors). They are public, and cannot be deleted, only cleared.
+  - **Types** check every value: text, long text, HTML, on/off, whole and
+    decimal numbers, JSON, link, email, color, image (a library file's
+    id; `POST /settings/{key}/image` uploads one) and navigation (a Menu
+    Category category's slug).
+  - **Saving.** `PUT /settings/{key}` changes one value; `PATCH /settings`
+    saves a form, all or nothing. A translatable value is written in the
+    request language.
+  - **Your own settings.** `POST /settings` adds one to any group, new
+    ones included; `DELETE /settings/{key}` removes it. A secret is a
+    text setting whose value always comes back as `********`, and is
+    never public, translated or written to the activity log.
+  - **Order and visibility.** `PUT /settings/groups/{group}/order` and
+    `PUT /settings/{key}/visibility`. Admins hold every `setting.*` code;
+    content editors none.
 - **The website** reads these without signing in:
   - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
     `/public/category-types/{slug}`: active categories of active types only;
@@ -349,6 +379,9 @@ route uses any more is deleted with its grants. Permissions created through
     `/public/posts/{slug}/comments`: live posts of active categories
     (`category` takes a slug and includes its subcategories), with complete
     `seo` for the page's `<head>`, and approved comments with their replies.
+  - `/public/settings`: every public setting as `{group: {key: value}}`,
+    typed (an image as its URL), and `/public/settings/{group}` with each
+    image's library file.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

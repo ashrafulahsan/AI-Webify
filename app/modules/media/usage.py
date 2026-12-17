@@ -4,8 +4,9 @@ A file cannot go to the trash while a live record shows it: the record would
 point at a file the library no longer lists. Deleted records do not count -
 they hold on to their references, and a permanent delete clears those
 through the foreign keys (`SET NULL` for a category's, menu item's, list
-item's or post's image, a post's video and social image and a gallery's
-cover, `CASCADE` for a gallery's items).
+item's or post's image, a post's video and social image, a gallery's
+cover and an image setting, `CASCADE` for a gallery's items). Settings are
+never soft-deleted, so an image setting holding a file always counts.
 
 Every place a record can use a file is listed here, in one module, as the
 access registry lists every scoped model: a module that starts storing media
@@ -40,6 +41,8 @@ from app.modules.menus.models.menu import Menu
 from app.modules.posts.constants import post_label_key
 from app.modules.posts.models.post import Post
 from app.modules.posts.models.post_custom_field import PostCustomField
+from app.modules.settings.constants import setting_label_key
+from app.modules.settings.models.setting import Setting
 from app.shared.access.enforcement import unscoped
 from app.shared.custom_fields.constants import FieldType
 
@@ -51,7 +54,7 @@ class MediaUse:
     kind: MediaUsageKind
     record_id: uuid.UUID
     name: str
-    #: None for a menu item, which has no slug.
+    #: None for a menu item, which has no slug; a setting's key for a setting.
     slug: str | None
 
 
@@ -162,6 +165,13 @@ async def find_uses(session: AsyncSession, media: MediaFile) -> list[MediaUse]:
             )
             .distinct(),
             _by_slug(post_label_key),
+        ),
+        (
+            MediaUsageKind.SETTING_IMAGE,
+            select(Setting.id, Setting.label, Setting.key).where(
+                Setting.media_file_id == media.id
+            ),
+            _by_slug(setting_label_key),
         ),
     ]
 

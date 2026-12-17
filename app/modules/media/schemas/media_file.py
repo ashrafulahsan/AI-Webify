@@ -162,7 +162,9 @@ class MediaUseRead(BaseModel):
         description="The category's, gallery's or menu item's id."
     )
     name: str = Field(description="The record's name, in the request language.")
-    slug: str | None = Field(description="The record's slug; null for a menu item.")
+    slug: str | None = Field(
+        description="The record's slug (a setting's key); null for a menu item."
+    )
 
     @model_validator(mode="after")
     def _label(self) -> "MediaUseRead":

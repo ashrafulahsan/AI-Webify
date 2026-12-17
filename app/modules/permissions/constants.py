@@ -101,6 +101,8 @@ class PermissionResource(StrEnum):
     #: Moderating readers' comments on posts; writing one needs only an
     #: account.
     POST_COMMENT = "post_comment"
+    #: Site settings: the website's name, contact details, header and footer.
+    SETTING = "setting"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -130,6 +132,9 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.POST: ["view", "create", "update", "delete", "publish"],
     # No create: any signed-in account comments, through `/my-post-comments`.
     PermissionResource.POST_COMMENT: ["view", "update", "delete"],
+    # `create` and `delete` add and remove keys; `update` changes values,
+    # visibility and order.
+    PermissionResource.SETTING: ["view", "create", "update", "delete"],
 }
 
 
@@ -284,6 +289,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("list_field", "view", "create", "update", "delete"),
         *_codes_for("post", "view", "create", "update", "delete", "publish"),
         *_codes_for("post_comment", "view", "update", "delete"),
+        *_codes_for("setting", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
@@ -301,7 +307,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # designing a list's form. Writes posts and moderates their comments, but
     # publishing and deleting are an admin's call. Uploads freely, and tidies
     # away their own uploads - `media.delete` at `own`, see
-    # DEFAULT_GRANT_SCOPES.
+    # DEFAULT_GRANT_SCOPES. Site settings are an admin's, as in bwin.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),

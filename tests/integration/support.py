@@ -168,6 +168,19 @@ async def remove_test_galleries(session: AsyncSession) -> None:
     await session.commit()
 
 
+#: Prefix of the keys of the settings tests add.
+QA_SETTING_PREFIX = "qa_"
+
+
+async def remove_test_settings(session: AsyncSession) -> None:
+    """Delete the settings tests added (keys start `qa_`) and their labels."""
+    await session.execute(text("DELETE FROM settings WHERE key LIKE 'qa\\_%'"))
+    await session.execute(
+        text("DELETE FROM translations WHERE key LIKE 'labels.setting.qa\\_%'")
+    )
+    await session.commit()
+
+
 async def remove_test_media(session: AsyncSession) -> None:
     """Delete the library rows of the files tests uploaded, and their labels.
 

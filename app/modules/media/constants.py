@@ -78,6 +78,8 @@ class MediaUsageKind(StrEnum):
     POST_OG_IMAGE = "post_og_image"
     #: An `image` custom field of a post, holding the file's URL.
     POST_FIELD = "post_field"
+    #: An `image` site setting, such as the logo.
+    SETTING_IMAGE = "setting_image"
 
 
 def media_type_label(media_type: str) -> "Message":

@@ -30,6 +30,8 @@ from app.modules.posts.routers import (
     public_posts_router,
 )
 from app.modules.roles.routers import router as roles_router
+from app.modules.settings.routers import public_router as public_settings_router
+from app.modules.settings.routers import router as settings_router
 from app.modules.translations.routers import router as translations_router
 from app.modules.users.routers import router as users_router
 from app.modules.users.routers.user_details import router as user_details_router
@@ -63,3 +65,5 @@ api_router.include_router(post_comments_router)
 api_router.include_router(my_post_comments_router)
 api_router.include_router(my_post_reactions_router)
 api_router.include_router(public_posts_router)
+api_router.include_router(settings_router)
+api_router.include_router(public_settings_router)
