@@ -3,13 +3,14 @@
 A file cannot go to the trash while a live record shows it: the record would
 point at a file the library no longer lists. Deleted records do not count -
 they hold on to their references, and a permanent delete clears those
-through the foreign keys (`SET NULL` for a category's or menu item's image
-and a gallery's cover, `CASCADE` for a gallery's items).
+through the foreign keys (`SET NULL` for a category's, menu item's or list
+item's image and a gallery's cover, `CASCADE` for a gallery's items).
 
 Every place a record can use a file is listed here, in one module, as the
 access registry lists every scoped model: a module that starts storing media
-adds its query below. A category's `image` custom fields hold a URL rather
-than an id, so they are matched by the file's URL.
+adds its query below. A category's `image` custom fields and a list item's
+answers to `image` fields hold a URL rather than an id, so they are matched
+by the file's URL.
 """
 
 import uuid
@@ -27,6 +28,10 @@ from app.modules.categories.models.category_custom_field import CategoryCustomFi
 from app.modules.galleries.constants import gallery_label_key
 from app.modules.galleries.models.gallery import Gallery
 from app.modules.galleries.models.gallery_item import GalleryItem
+from app.modules.lists.constants import list_item_label_key
+from app.modules.lists.models.list_field import ListField
+from app.modules.lists.models.list_item import ListItem
+from app.modules.lists.models.list_item_value import ListItemValue
 from app.modules.media.constants import MediaUsageKind
 from app.modules.media.models.media_file import MediaFile
 from app.modules.menus.constants import menu_label_key
@@ -100,6 +105,26 @@ async def find_uses(session: AsyncSession, media: MediaFile) -> list[MediaUse]:
                 Menu.image_media_id == media.id, Menu.deleted_at.is_(None)
             ),
             lambda record_id, _slug: menu_label_key(record_id),
+        ),
+        (
+            MediaUsageKind.LIST_ITEM_IMAGE,
+            select(ListItem.id, ListItem.title, ListItem.slug).where(
+                ListItem.image_media_id == media.id, ListItem.deleted_at.is_(None)
+            ),
+            _by_slug(list_item_label_key),
+        ),
+        (
+            MediaUsageKind.LIST_ITEM_FIELD,
+            select(ListItem.id, ListItem.title, ListItem.slug)
+            .join(ListItemValue, ListItemValue.list_item_id == ListItem.id)
+            .join(ListField, ListField.id == ListItemValue.list_field_id)
+            .where(
+                ListField.field_type == FieldType.IMAGE.value,
+                ListItemValue.value == media.url,
+                ListItem.deleted_at.is_(None),
+            )
+            .distinct(),
+            _by_slug(list_item_label_key),
         ),
     ]
 

@@ -26,6 +26,7 @@ from app.modules.activity_logs.models.activity_log import (
 from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
 from app.modules.categories.constants import CategoryStatus
 from app.modules.galleries.constants import GalleryStatus
+from app.modules.lists.constants import ListStatus
 from app.modules.media.constants import MediaType, MediaUsageKind
 from app.modules.menus.constants import MenuStatus
 from app.modules.permissions.constants import (
@@ -132,14 +133,19 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.media_usage.{k}" for k in MediaUsageKind),
         *(f"labels.gallery_status.{s}" for s in GalleryStatus),
         *(f"labels.menu_status.{s}" for s in MenuStatus),
+        *(f"labels.list_status.{s}" for s in ListStatus),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
         "resources.media_file",
         "resources.gallery",
         "resources.menu",
+        "resources.list_item",
+        "resources.list_field",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
+        # The website's list, raised by `ListService.public_tree`.
+        "resources.list",
         *_ERROR_CODE_TO_KEY.values(),
         *(cls.message_key for cls in _app_exceptions()),
     ]

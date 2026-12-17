@@ -118,19 +118,24 @@ def normalize_value(field_type: FieldType, name: str, raw: str | None) -> str | 
             return value
 
 
-def _clean_options(item: CustomFieldInput) -> list[str] | None:
-    """A choice field's options, trimmed and without repeats; `None` otherwise."""
-    if item.field_type not in CHOICE_TYPES:
+def clean_options(
+    field_type: FieldType, name: str, submitted: Iterable[str]
+) -> list[str] | None:
+    """A choice field's options, trimmed and without repeats; `None` otherwise.
+
+    `name` is the field's name as the editor wrote it, for the refusals.
+    """
+    if field_type not in CHOICE_TYPES:
         return None
 
     options: list[str] = []
-    for option in item.options:
+    for option in submitted:
         trimmed = option.strip()
         if len(trimmed) > CUSTOM_FIELD_OPTION_MAX_LENGTH:
             raise BadRequestException(
                 Message(
                     "custom_fields.option_too_long",
-                    field=item.field_name,
+                    field=name,
                     limit=CUSTOM_FIELD_OPTION_MAX_LENGTH,
                 )
             )
@@ -141,21 +146,26 @@ def _clean_options(item: CustomFieldInput) -> list[str] | None:
         raise BadRequestException(
             Message(
                 "custom_fields.options_required",
-                field=item.field_name,
-                type=Message.label(
-                    field_type_label_key(item.field_type), item.field_type.value
-                ),
+                field=name,
+                type=Message.label(field_type_label_key(field_type), field_type.value),
             )
         )
     return options
 
 
-def _clean_value(item: CustomFieldInput, options: list[str] | None) -> str | None:
-    """Check the value against the field's type and options; store it one way."""
-    name = item.field_name
-    raw = item.value
+def clean_value(
+    field_type: FieldType,
+    name: str,
+    raw: str | list[str] | None,
+    options: Sequence[str] | None,
+) -> str | None:
+    """Check one value against its field's type and options; store it one way.
 
-    if item.field_type == FieldType.CHECKBOX:
+    For any record whose field definition and value are kept apart, such as
+    a list's fields and its items' answers. `raw` is a list only for a
+    checkbox; the result is what goes in the `value` column.
+    """
+    if field_type == FieldType.CHECKBOX:
         picked = [raw] if isinstance(raw, str) else list(raw or [])
         chosen = [v.strip() for v in picked if v and v.strip()]
         unknown = [v for v in chosen if v not in (options or [])]
@@ -180,7 +190,7 @@ def _clean_value(item: CustomFieldInput, options: list[str] | None) -> str | Non
             )
         )
 
-    if item.field_type in CHOICE_TYPES:
+    if field_type in CHOICE_TYPES:
         value = raw.strip() if raw else None
         if value and value not in (options or []):
             raise BadRequestException(
@@ -188,7 +198,15 @@ def _clean_value(item: CustomFieldInput, options: list[str] | None) -> str | Non
             )
         return value or None
 
-    return normalize_value(item.field_type, name, raw)
+    return normalize_value(field_type, name, raw)
+
+
+def _clean_options(item: CustomFieldInput) -> list[str] | None:
+    return clean_options(item.field_type, item.field_name, item.options)
+
+
+def _clean_value(item: CustomFieldInput, options: list[str] | None) -> str | None:
+    return clean_value(item.field_type, item.field_name, item.value, options)
 
 
 def resolve_custom_fields(

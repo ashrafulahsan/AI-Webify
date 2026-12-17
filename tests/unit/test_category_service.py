@@ -88,10 +88,14 @@ def service() -> CategoryService:
     service.labels = MagicMock(write=AsyncMock(), move_prefix=AsyncMock())
     service.picker = AsyncMock()
     service.menus = AsyncMock()
+    service.list_items = AsyncMock()
+    service.list_fields = AsyncMock()
     service.repository.descendant_levels.return_value = []
     service.repository.ancestors_of.return_value = []
     service.repository.count_children.return_value = 0
     service.menus.count_in_category.return_value = 0
+    service.list_items.count_in_category.return_value = 0
+    service.list_fields.count_in_category.return_value = 0
     return service
 
 
@@ -198,6 +202,19 @@ async def test_a_navigation_holding_menu_items_keeps_its_type(service) -> None:
     service.repository.update.assert_not_awaited()
 
 
+@pytest.mark.parametrize("held", ["list_items", "list_fields"])
+async def test_a_list_holding_entries_keeps_its_type(service, held) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.types.get.return_value = make_type(id=uuid.uuid4())
+    getattr(service, held).count_in_category.return_value = 1
+
+    with raises_message(BadRequestException, "categories.type_move_list_entries"):
+        await service.update(category.id, CategoryUpdate(category_type_id=uuid.uuid4()))
+
+    service.repository.update.assert_not_awaited()
+
+
 async def test_an_explicit_null_leaves_required_fields_alone(service) -> None:
     category = make_category()
     service.repository.get_or_raise.return_value = category
@@ -254,6 +271,30 @@ async def test_a_navigation_holding_menu_items_is_not_deleted(service) -> None:
         await service.delete(category.id)
 
     service.menus.count_in_category.assert_awaited_once_with(category.id)
+    service.repository.soft_delete.assert_not_awaited()
+
+
+async def test_a_list_holding_items_is_not_deleted(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.list_items.count_in_category.return_value = 4
+
+    with raises_message(ConflictException, "categories.has_list_items"):
+        await service.delete(category.id)
+
+    service.list_items.count_in_category.assert_awaited_once_with(category.id)
+    service.repository.soft_delete.assert_not_awaited()
+
+
+async def test_a_list_holding_fields_is_not_deleted(service) -> None:
+    category = make_category()
+    service.repository.get_or_raise.return_value = category
+    service.list_fields.count_in_category.return_value = 2
+
+    with raises_message(ConflictException, "categories.has_list_fields"):
+        await service.delete(category.id)
+
+    service.list_fields.count_in_category.assert_awaited_once_with(category.id)
     service.repository.soft_delete.assert_not_awaited()
 
 

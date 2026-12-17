@@ -69,6 +69,9 @@ class MediaUsageKind(StrEnum):
     GALLERY_ITEM = "gallery_item"
     GALLERY_COVER = "gallery_cover"
     MENU_IMAGE = "menu_image"
+    LIST_ITEM_IMAGE = "list_item_image"
+    #: An `image` field of a list, answered with the file's URL.
+    LIST_ITEM_FIELD = "list_item_field"
 
 
 def media_type_label(media_type: str) -> "Message":

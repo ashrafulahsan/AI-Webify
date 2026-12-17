@@ -48,7 +48,10 @@
     "gallery": "Gallery",
     "gallery_item": "File in the gallery",
     "menu": "Menu item",
-    "menu_category": "Menu"
+    "menu_category": "Menu",
+    "list": "List",
+    "list_item": "List item",
+    "list_field": "List field"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -105,7 +108,9 @@
     "scopes_codes_unlisted": "'scopes' names code(s) that are not in 'codes': {codes}.",
     "ids_repeated": "An id is listed more than once.",
     "title_blank": "The title cannot be blank.",
-    "link_not_allowed": "A link must start with http://, https://, /, #, mailto: or tel:."
+    "link_not_allowed": "A link must start with http://, https://, /, #, mailto: or tel:.",
+    "video_link_not_allowed": "A video link must start with http:// or https://.",
+    "field_unnamed": "Each answer must name its field, by field_id or field_key."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -363,6 +368,20 @@
       "image_removed": "Removed the image of the menu item {menu}.",
       "deleted": "Deleted the menu item {menu}.",
       "restored": "Restored the menu item {menu}."
+    },
+    "lists": {
+      "item_created": "Created the list item {item} in {list}.",
+      "item_updated": "Updated the list item {item} ({fields}).",
+      "items_reordered": "Reordered the list items around {item}.",
+      "item_image_set": "Changed the image of the list item {item}.",
+      "item_image_removed": "Removed the image of the list item {item}.",
+      "item_deleted": "Deleted the list item {item}.",
+      "item_restored": "Restored the list item {item}.",
+      "field_created": "Added the field {field} to the list {list}.",
+      "field_updated": "Updated the list field {field} ({fields}).",
+      "fields_reordered": "Reordered the list fields around {field}.",
+      "field_deleted": "Deleted the list field {field}.",
+      "field_restored": "Restored the list field {field}."
     }
   },
   "labels": {
@@ -386,7 +405,9 @@
       "category": "categories",
       "media": "media",
       "gallery": "galleries",
-      "menu": "menus"
+      "menu": "menus",
+      "list": "list items",
+      "list_field": "list fields"
     },
     "permission_group": {
       "user": "Users",
@@ -397,7 +418,9 @@
       "category": "Categories",
       "media": "Media",
       "gallery": "Galleries",
-      "menu": "Menus"
+      "menu": "Menus",
+      "list": "List items",
+      "list_field": "List fields"
     },
     "permission": {
       "user": {
@@ -525,6 +548,34 @@
         "delete": {
           "description": "Delete and restore menu items."
         }
+      },
+      "list": {
+        "view": {
+          "description": "See the lists, their forms and their items."
+        },
+        "create": {
+          "description": "Add list items."
+        },
+        "update": {
+          "description": "Edit, move and reorder list items, their answers and their images."
+        },
+        "delete": {
+          "description": "Delete and restore list items."
+        }
+      },
+      "list_field": {
+        "view": {
+          "description": "See the fields each list asks, inactive ones included."
+        },
+        "create": {
+          "description": "Add fields to lists."
+        },
+        "update": {
+          "description": "Edit and reorder list fields and their options."
+        },
+        "delete": {
+          "description": "Delete and restore list fields."
+        }
       }
     },
     "role": {
@@ -595,7 +646,8 @@
       "categories": "Categories",
       "media": "Media",
       "galleries": "Galleries",
-      "menus": "Menus"
+      "menus": "Menus",
+      "lists": "Lists"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -668,13 +720,19 @@
       "category_field": "Category image field",
       "gallery_item": "Gallery file",
       "gallery_cover": "Gallery cover",
-      "menu_image": "Menu item image"
+      "menu_image": "Menu item image",
+      "list_item_image": "List item image",
+      "list_item_field": "List item image field"
     },
     "gallery_status": {
       "active": "Active",
       "inactive": "Inactive"
     },
     "menu_status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "list_status": {
       "active": "Active",
       "inactive": "Inactive"
     }
@@ -758,7 +816,10 @@
     "restore_type_first": "The category type '{type}' is deleted. Restore it first.",
     "restore_parent_first": "The parent category '{parent}' is deleted. Restore it first.",
     "has_menu_items": "'{category}' still has {count} menu item(s) filed under it. Delete or move them first.",
-    "type_move_menu_items": "Menu items are filed under this category, and would be left without a menu. Move them first."
+    "type_move_menu_items": "Menu items are filed under this category, and would be left without a menu. Move them first.",
+    "has_list_items": "'{category}' still has {count} list item(s) filed under it. Delete or move them first.",
+    "has_list_fields": "'{category}' still has {count} list field(s). Delete or move them first.",
+    "type_move_list_entries": "This category is a list with fields or items, which would be left without a list. Move or delete them first."
   },
   "galleries": {
     "fetched": "Galleries fetched.",
@@ -799,5 +860,44 @@
     "has_children": "'{menu}' still has {count} child item(s). Delete or move them first.",
     "restore_category_first": "The menu '{category}' is deleted. Restore it first.",
     "restore_parent_first": "The parent menu item '{parent}' is deleted. Restore it first."
+  },
+  "lists": {
+    "fetched": "Lists fetched.",
+    "form_fetched": "List form fetched.",
+    "tree_fetched": "List fetched.",
+    "items_fetched": "List items fetched.",
+    "item_fetched": "List item fetched.",
+    "item_created": "List item created.",
+    "item_updated": "List item updated.",
+    "item_deleted": "List item deleted.",
+    "item_restored": "List item restored.",
+    "items_reordered": "List items reordered.",
+    "item_image_updated": "List item image updated.",
+    "item_image_removed": "List item image removed.",
+    "fields_fetched": "List fields fetched.",
+    "field_fetched": "List field fetched.",
+    "field_created": "List field created.",
+    "field_updated": "List field updated.",
+    "field_deleted": "List field deleted.",
+    "field_restored": "List field restored.",
+    "fields_reordered": "List fields reordered.",
+    "taxonomy_missing": "The '{slug}' category type, which holds the lists, is missing. Restore it before managing lists.",
+    "unknown_list": "There is no list {id}.",
+    "not_a_list": "'{category}' is not a list: a list must be a category of the '{type}' category type.",
+    "list_inactive": "The list '{list}' is inactive and takes no new items or fields.",
+    "restore_list_first": "The list '{list}' is deleted. Restore it first.",
+    "reorder_mismatch": "List every item of the same list exactly once, this one included.",
+    "field_reorder_mismatch": "List every field of the same list exactly once, this one included.",
+    "too_many_fields": "The list '{list}' already has {max} fields, the most a list may have.",
+    "field_key_taken": "Another field of the list '{list}' already has the key '{key}'. Choose another key.",
+    "field_answered_move": "{count} item(s) have answered '{field}', so it cannot move to another list. Add a new field there instead.",
+    "field_answered_type": "{count} item(s) have answered '{field}', so its type cannot change. Add a new field of the type you need instead.",
+    "field_answered_delete": "{count} item(s), deleted ones included, have answered '{field}', so it cannot be deleted. Set it inactive to stop asking it.",
+    "option_in_use": "{count} item(s) chose '{option}' for '{field}', so the option cannot be removed.",
+    "field_not_in_list": "'{field}' is not a field of the list '{list}'.",
+    "field_repeated": "'{field}' is answered more than once. Send one answer per field.",
+    "field_inactive": "'{field}' is inactive and takes no answers.",
+    "field_required": "The list '{list}' requires an answer to: {fields}.",
+    "move_needs_values": "This item holds answers, which do not fit the list '{list}'. Send its answers to that list's fields with the move."
   }
 }

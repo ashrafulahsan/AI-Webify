@@ -105,6 +105,7 @@ class ActivityModule(StrEnum):
     MEDIA = "media"
     GALLERIES = "galleries"
     MENUS = "menus"
+    LISTS = "lists"
     SYSTEM = "system"
 
 

@@ -14,6 +14,10 @@ from app.modules.categories.routers import router as categories_router
 from app.modules.categories.routers import type_router as category_types_router
 from app.modules.galleries.routers import public_router as public_galleries_router
 from app.modules.galleries.routers import router as galleries_router
+from app.modules.lists.routers import fields_router as list_fields_router
+from app.modules.lists.routers import items_router as list_items_router
+from app.modules.lists.routers import public_router as public_lists_router
+from app.modules.lists.routers import router as lists_router
 from app.modules.media.routers import router as media_router
 from app.modules.menus.routers import public_router as public_menus_router
 from app.modules.menus.routers import router as menus_router
@@ -43,3 +47,7 @@ api_router.include_router(galleries_router)
 api_router.include_router(public_galleries_router)
 api_router.include_router(menus_router)
 api_router.include_router(public_menus_router)
+api_router.include_router(lists_router)
+api_router.include_router(list_items_router)
+api_router.include_router(list_fields_router)
+api_router.include_router(public_lists_router)

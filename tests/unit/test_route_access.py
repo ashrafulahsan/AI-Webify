@@ -96,6 +96,34 @@ def test_admin_routes_name_their_permission() -> None:
         "menu.view",
         "menu.delete",
     }
+    # Filling a list in needs its form, which `list.view` alone gives.
+    assert by_key["GET", f"{API}/lists"].codes == {"list.view"}
+    assert by_key["GET", f"{API}/lists/{{list_category_id}}/form"].codes == {
+        "list.view"
+    }
+    assert by_key["POST", f"{API}/list-items"].codes == {"list.view", "list.create"}
+    assert by_key["POST", f"{API}/list-items/{{item_id}}/image"].codes == {
+        "list.view",
+        "list.update",
+        "media.create",
+    }
+    assert by_key["PUT", f"{API}/list-items/{{item_id}}/image"].codes == {
+        "list.view",
+        "list.update",
+    }
+    assert by_key["POST", f"{API}/list-items/{{item_id}}/restore"].codes == {
+        "list.view",
+        "list.delete",
+    }
+    assert by_key["GET", f"{API}/list-fields"].codes == {"list_field.view"}
+    assert by_key["PATCH", f"{API}/list-fields/{{field_id}}"].codes == {
+        "list_field.view",
+        "list_field.update",
+    }
+    assert by_key["DELETE", f"{API}/list-fields/{{field_id}}"].codes == {
+        "list_field.view",
+        "list_field.delete",
+    }
 
 
 def test_the_website_routes_are_reads() -> None:

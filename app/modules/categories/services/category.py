@@ -12,8 +12,10 @@ image is a file of the media library, chosen there or uploaded into it from
 here; the library, not the category, decides when the file goes.
 
 A category of the Menu Category type is a navigation, and menu items are
-filed under it (`app.modules.menus`). While live items are, it is neither
-deleted nor moved to another type: the items would hang from nothing.
+filed under it (`app.modules.menus`); a category of the List Category type is
+a list, with fields and items of its own (`app.modules.lists`). While live
+items or fields are filed under it, it is neither deleted nor moved to
+another type: they would hang from nothing.
 """
 
 import logging
@@ -60,6 +62,8 @@ from app.modules.categories.schemas.category import (
     CategoryNode,
     CategoryUpdate,
 )
+from app.modules.lists.repositories.list_field import ListFieldRepository
+from app.modules.lists.repositories.list_item import ListItemRepository
 from app.modules.media.constants import MediaType
 from app.modules.media.services.media import MediaService
 from app.modules.media.services.picker import MediaPicker
@@ -122,6 +126,8 @@ class CategoryService:
         self.labels = LabelWriter(session)
         self.picker = MediaPicker(session)
         self.menus = MenuRepository(session)
+        self.list_items = ListItemRepository(session)
+        self.list_fields = ListFieldRepository(session)
 
     # -- Reads ----------------------------------------------------------
 
@@ -691,7 +697,9 @@ class CategoryService:
     async def delete(
         self, category_id: uuid.UUID, *, actor: "User | None" = None
     ) -> None:
-        """Soft delete a category, refusing while it has children or menu items.
+        """Soft delete a category, refusing while anything is filed under it.
+
+        That is its children, menu items, and a list's items and fields.
 
         Cascading would remove a whole branch with one click; refusing makes
         the administrator look at what they would lose. Its labels and its
@@ -716,6 +724,26 @@ class CategoryService:
                     "categories.has_menu_items",
                     category=category_name(category),
                     count=menu_items,
+                )
+            )
+
+        list_items = await self.list_items.count_in_category(category.id)
+        if list_items:
+            raise ConflictException(
+                Message(
+                    "categories.has_list_items",
+                    category=category_name(category),
+                    count=list_items,
+                )
+            )
+
+        list_fields = await self.list_fields.count_in_category(category.id)
+        if list_fields:
+            raise ConflictException(
+                Message(
+                    "categories.has_list_fields",
+                    category=category_name(category),
+                    count=list_fields,
                 )
             )
 
@@ -813,6 +841,10 @@ class CategoryService:
                 raise BadRequestException(Message("categories.type_move_children"))
             if await self.menus.count_in_category(category.id):
                 raise BadRequestException(Message("categories.type_move_menu_items"))
+            if await self.list_items.count_in_category(
+                category.id
+            ) or await self.list_fields.count_in_category(category.id):
+                raise BadRequestException(Message("categories.type_move_list_entries"))
 
         await self._guard_parent(category, parent_id, type_id)
 
