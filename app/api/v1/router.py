@@ -14,6 +14,9 @@ from app.modules.categories.routers import router as categories_router
 from app.modules.categories.routers import type_router as category_types_router
 from app.modules.galleries.routers import public_router as public_galleries_router
 from app.modules.galleries.routers import router as galleries_router
+from app.modules.inquiries.routers import contact_form_router
+from app.modules.inquiries.routers import public_router as public_contact_form_router
+from app.modules.inquiries.routers import router as contact_inquiries_router
 from app.modules.lists.routers import fields_router as list_fields_router
 from app.modules.lists.routers import items_router as list_items_router
 from app.modules.lists.routers import public_router as public_lists_router
@@ -67,3 +70,6 @@ api_router.include_router(my_post_reactions_router)
 api_router.include_router(public_posts_router)
 api_router.include_router(settings_router)
 api_router.include_router(public_settings_router)
+api_router.include_router(contact_inquiries_router)
+api_router.include_router(contact_form_router)
+api_router.include_router(public_contact_form_router)

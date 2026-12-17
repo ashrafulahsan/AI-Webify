@@ -80,6 +80,9 @@ class SettingGroup(StrEnum):
 
     GENERAL = "general"
     CONTACT = "contact"
+    #: How the contact forms behave; read by the inquiries module, never
+    #: shown on the website.
+    CONTACT_FORM = "contact_form"
     SOCIAL = "social"
     HEADER = "header"
     FOOTER = "footer"

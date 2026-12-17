@@ -181,6 +181,16 @@ async def remove_test_settings(session: AsyncSession) -> None:
     await session.commit()
 
 
+async def remove_test_inquiries(session: AsyncSession) -> None:
+    """Delete the contact inquiries tests sent: from `unique_email()`
+    addresses, deleted ones included."""
+    await session.execute(
+        text("DELETE FROM contact_inquiries WHERE email LIKE :pattern"),
+        {"pattern": f"%@{TEST_EMAIL_DOMAIN}"},
+    )
+    await session.commit()
+
+
 async def remove_test_media(session: AsyncSession) -> None:
     """Delete the library rows of the files tests uploaded, and their labels.
 

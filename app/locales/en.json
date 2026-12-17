@@ -55,7 +55,8 @@
     "post": "Post",
     "post_comment": "Comment",
     "post_reaction": "Reaction",
-    "setting": "Setting"
+    "setting": "Setting",
+    "contact_inquiry": "Contact inquiry"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -127,7 +128,9 @@
     "secret_type": "Only a text setting can be a secret.",
     "secret_public": "A secret cannot be shown on the website.",
     "secret_translatable": "A secret cannot be translated.",
-    "type_not_translatable": "Only a text setting can be translated."
+    "type_not_translatable": "Only a text setting can be translated.",
+    "inquiry_type_invalid": "Name the form by its page's address, for example 'contact-us'.",
+    "inquiry_field_required": "'{field}' cannot be emptied."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -427,6 +430,15 @@
       "made_private": "Stopped showing the setting {setting} on the website.",
       "reordered": "Reordered the {group} settings.",
       "deleted": "Deleted the setting {setting}."
+    },
+    "inquiries": {
+      "submitted": "Received a contact inquiry from {email} through the {form} form.",
+      "viewed": "Opened the contact inquiry from {email}.",
+      "status_changed": "Set the contact inquiry from {email} to {status}.",
+      "updated": "Corrected the contact inquiry from {email}.",
+      "marked_unread": "Marked the contact inquiry from {email} unread.",
+      "deleted": "Deleted the contact inquiry from {email}.",
+      "restored": "Restored the contact inquiry from {email}."
     }
   },
   "labels": {
@@ -456,7 +468,8 @@
       "list_field": "list fields",
       "post": "posts",
       "post_comment": "post comments",
-      "setting": "settings"
+      "setting": "settings",
+      "inquiry": "contact inquiries"
     },
     "permission_group": {
       "user": "Users",
@@ -472,7 +485,8 @@
       "list_field": "List fields",
       "post": "Posts",
       "post_comment": "Post comments",
-      "setting": "Settings"
+      "setting": "Settings",
+      "inquiry": "Contact inquiries"
     },
     "permission": {
       "user": {
@@ -670,6 +684,17 @@
         "delete": {
           "description": "Delete settings that did not ship with the platform."
         }
+      },
+      "inquiry": {
+        "view": {
+          "description": "See what visitors send through the contact forms; opening one marks it read."
+        },
+        "update": {
+          "description": "Change an inquiry's status and note, correct its details, or mark it unread."
+        },
+        "delete": {
+          "description": "Delete and restore contact inquiries."
+        }
       }
     },
     "role": {
@@ -746,7 +771,8 @@
       "menus": "Menus",
       "lists": "Lists",
       "posts": "Posts",
-      "settings": "Settings"
+      "settings": "Settings",
+      "inquiries": "Contact inquiries"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -879,7 +905,22 @@
       "header": "Header",
       "footer": "Footer",
       "seo": "Search & analytics",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "contact_form": "Contact form"
+    },
+    "inquiry_status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "in_progress": "In progress",
+      "converted": "Converted",
+      "closed": "Closed",
+      "spam": "Spam"
+    },
+    "inquiry_interest": {
+      "work": "Work or hiring",
+      "collaboration": "Collaboration",
+      "general_question": "General question",
+      "not_sure_yet": "Not sure yet"
     }
   },
   "media": {
@@ -1111,5 +1152,18 @@
     "expects_color": "'{field}' expects a color such as #2563eb, and '{value}' is not one.",
     "expects_media_id": "'{field}' expects the id of an image in the media library.",
     "unknown_menu": "'{field}' expects an active navigation, and '{value}' is not one. Use the slug of a Menu Category category."
+  },
+  "inquiries": {
+    "submitted": "Thank you. Your message has been received.",
+    "inquiries_fetched": "Inquiries fetched.",
+    "statistics_fetched": "Inquiry counts fetched.",
+    "inquiry_fetched": "Inquiry fetched.",
+    "status_updated": "Inquiry status updated.",
+    "inquiry_updated": "Inquiry updated.",
+    "marked_unread": "Inquiry marked unread.",
+    "inquiry_deleted": "Inquiry deleted.",
+    "inquiry_restored": "Inquiry restored.",
+    "form_fetched": "Contact form fetched.",
+    "rate_limited": "Too many messages have been sent from this connection. Please try again shortly."
   }
 }

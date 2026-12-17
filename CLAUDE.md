@@ -159,6 +159,9 @@ app/api/v1/router.py   mounts each module's router
   routers, marked `public()`, GET only, and returning only what any visitor
   may see (active records of active types). The route-access tests allow
   `public()` there and refuse a write.
+- **The one public write is `POST /contact-form`**, a visitor sending a
+  contact form: outside `/public/`, rate limited instead of guarded. The
+  route-access tests allow it by name and refuse any other.
 - **Permission codes are `resource.action`, and the `permissions` table
   follows the routes.** It is synced at every startup
   (`PermissionService.sync_system_permissions`):
@@ -204,7 +207,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are twelve schema revisions and seven data
+- **Revisions.** There are thirteen schema revisions and eight data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -231,6 +234,10 @@ The log is append-only.
     system and public, en and bn labels, bn values for the translatable
     ones) and `setting.*`. Super-admin and admin get all four;
     content-editor none, as in bwin.
+  - **Eighth.** Seeds `inquiry.view|update|delete` (super-admin and admin
+    all three, support `view` and `update`, content-editor `view`, as in
+    bwin) and the contact form's two rate-limit settings, in the
+    `contact_form` group, system and not public.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -413,10 +420,37 @@ Ported from bwin's settings; the table is `settings`.
 - **Saving a form** (`PATCH /settings`) checks every value before writing
   any and logs one entry naming the changed settings; an unchanged value
   writes nothing.
-- **Nothing in the API reads a setting yet**: the website does. bwin's
+- **The API reads few settings**: the website reads the rest. The contact
+  form's rate limit reads two through `SettingService.integer`, which falls
+  back to a default when one is missing or no longer a number. bwin's
   integration groups (SMTP, social sign-in, payments, Zoom, Google
   Translate) were left out because webify has none of those features;
   `.env` still configures auth (`FRONTEND_URL`, device limits).
+
+### Contact inquiries (`app/modules/inquiries`)
+
+Ported from bwin's inquiries; the table is `contact_inquiries`.
+
+- **Every form writes one table.** `type` names the form by its page's URL
+  segment (`contact-us` by default; a path or URL is reduced to it);
+  `interested_in` is an array of `InterestedIn` options, which are this
+  platform's own (bwin's named its services) and named under
+  `labels.inquiry_interest.*`. The visitor's words are not translated.
+- **The public form** (`POST /contact-form`) replies with one fixed
+  sentence whether it stored the inquiry or took it as a repeat of the
+  same form from the same address within five minutes, so it reveals
+  nothing about stored addresses. It is rate limited per
+  `X-Forwarded-For` address, counted in the table (deleted rows
+  included), by the `contact_inquiry_rate_limit_*` settings; 0 turns the
+  limit off. A request without an address is let through.
+- **The inbox** (`/contact-inquiries`). Opening one marks it read with
+  `read_at` and `read_by`, once; every opening is logged as a `view`.
+  A status change keeps the note unless `notes` is sent, and null clears
+  it. A write that changes nothing writes and logs nothing. Deletes are
+  soft; the logged snapshot leaves out the message and user agent.
+- **Left out of bwin's:** the email to the site's inbox and the
+  acknowledgement to the visitor (webify sends no email yet), and the
+  never-used `inquiry.export` code.
 
 ### psycopg and SQLAlchemy quirks
 
@@ -491,6 +525,10 @@ refuses a test file outside both folders.
   - settings' keys start with `qa_`; `remove_test_settings()` deletes
     them with their labels. Tests read the seeded settings but never
     change their values;
+  - contact inquiries come from `unique_email()` addresses, which
+    `remove_test_inquiries()` deletes, and each test sends from an
+    `X-Forwarded-For` address of its own, so the rate limit counts its
+    submissions alone;
   - accounts use `unique_email()`.
 
   Don't change the seeded demo accounts. Password reset is throttled per

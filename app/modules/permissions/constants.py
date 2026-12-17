@@ -103,6 +103,8 @@ class PermissionResource(StrEnum):
     POST_COMMENT = "post_comment"
     #: Site settings: the website's name, contact details, header and footer.
     SETTING = "setting"
+    #: What visitors send through the website's contact forms.
+    INQUIRY = "inquiry"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -135,6 +137,8 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     # `create` and `delete` add and remove keys; `update` changes values,
     # visibility and order.
     PermissionResource.SETTING: ["view", "create", "update", "delete"],
+    # No create: only the public contact form makes an inquiry.
+    PermissionResource.INQUIRY: ["view", "update", "delete"],
 }
 
 
@@ -290,14 +294,17 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("post", "view", "create", "update", "delete", "publish"),
         *_codes_for("post_comment", "view", "update", "delete"),
         *_codes_for("setting", "view", "create", "update", "delete"),
+        *_codes_for("inquiry", "view", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
-    # changes nothing.
+    # changing nothing there. Works the contact inbox, as in bwin: reads
+    # inquiries and moves them along, but deleting is an admin's call.
     "support": [
         *_codes_for("user", "view"),
         *_codes_for("activity_log", "view"),
         *_codes_for("translation", "view"),
+        *_codes_for("inquiry", "view", "update"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding
@@ -307,7 +314,9 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
     # designing a list's form. Writes posts and moderates their comments, but
     # publishing and deleting are an admin's call. Uploads freely, and tidies
     # away their own uploads - `media.delete` at `own`, see
-    # DEFAULT_GRANT_SCOPES. Site settings are an admin's, as in bwin.
+    # DEFAULT_GRANT_SCOPES. Site settings are an admin's, as in bwin. Reads
+    # the contact inbox, as bwin's content manager does, but leaves working
+    # it to support.
     "content-editor": [
         *_codes_for("translation", "view", "update"),
         *_codes_for("category", "view", "create", "update"),
@@ -318,6 +327,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("list_field", "view"),
         *_codes_for("post", "view", "create", "update"),
         *_codes_for("post_comment", "view", "update"),
+        *_codes_for("inquiry", "view"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Customers manage their own account through `/auth/me` and the other

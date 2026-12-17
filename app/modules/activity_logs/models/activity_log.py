@@ -113,6 +113,7 @@ class ActivityModule(StrEnum):
     LISTS = "lists"
     POSTS = "posts"
     SETTINGS = "settings"
+    INQUIRIES = "inquiries"
     SYSTEM = "system"
 
 

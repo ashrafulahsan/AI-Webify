@@ -24,11 +24,13 @@ def test_every_route_declares_its_access() -> None:
 
 
 def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> None:
-    """Exempt routes: sign-in, health, wording, the website's reads, own data.
+    """Exempt routes: sign-in, health, wording, the website's reads, own data,
+    and the contact form.
 
     `/public/...` is what the website reads without signing in; a route
     there must only ever return what any visitor may see. `/my-...` acts on
     the caller's own records: their activity, their comments and reactions.
+    `/contact-form` is where a visitor sends a message, rate limited.
     """
     exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
 
@@ -43,6 +45,7 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
                     f"{API}/my-post-comments",
                     f"{API}/my-post-reactions",
                     f"{API}/public/",
+                    f"{API}/contact-form",
                 )
             ), f"{record.label} is exempt from permissions; should it be?"
 
@@ -126,6 +129,36 @@ def test_admin_routes_name_their_permission() -> None:
     assert by_key["DELETE", f"{API}/list-fields/{{field_id}}"].codes == {
         "list_field.view",
         "list_field.delete",
+    }
+
+
+def test_the_contact_form_is_the_only_public_write_outside_sign_in() -> None:
+    """A visitor's one write: `POST /contact-form`, open to anyone."""
+    writes = {
+        (record.method, record.path)
+        for record in collect(api_router, API)
+        if record.policies == {RoutePolicy.PUBLIC}
+        and record.method != "GET"
+        and not record.path.startswith(f"{API}/auth")
+    }
+
+    assert writes == {("POST", f"{API}/contact-form")}
+
+
+def test_the_inbox_names_its_permissions() -> None:
+    by_key = {(r.method, r.path): r for r in collect(api_router, API)}
+    inquiry = f"{API}/contact-inquiries/{{inquiry_id}}"
+
+    assert by_key["GET", f"{API}/contact-inquiries"].codes == {"inquiry.view"}
+    # Opening one marks it read, but reading is all it takes.
+    assert by_key["GET", inquiry].codes == {"inquiry.view"}
+    assert by_key["PATCH", f"{inquiry}/status"].codes == {
+        "inquiry.view",
+        "inquiry.update",
+    }
+    assert by_key["POST", f"{inquiry}/restore"].codes == {
+        "inquiry.view",
+        "inquiry.delete",
     }
 
 

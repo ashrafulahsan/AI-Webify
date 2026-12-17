@@ -26,6 +26,7 @@ from app.modules.activity_logs.models.activity_log import (
 from app.modules.auth.constants import DeviceKind, RevocationReason, SignInPortal
 from app.modules.categories.constants import CategoryStatus
 from app.modules.galleries.constants import GalleryStatus
+from app.modules.inquiries.constants import InquiryStatus, InterestedIn
 from app.modules.lists.constants import ListStatus
 from app.modules.media.constants import MediaType, MediaUsageKind
 from app.modules.menus.constants import MenuStatus
@@ -141,6 +142,8 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.reaction_type.{r}" for r in ReactionType),
         *(f"labels.setting_type.{t}" for t in SettingType),
         *(f"labels.setting_group.{g}" for g in SettingGroup),
+        *(f"labels.inquiry_status.{s}" for s in InquiryStatus),
+        *(f"labels.inquiry_interest.{i}" for i in InterestedIn),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
@@ -153,6 +156,7 @@ def _dynamic_keys() -> list[str]:
         "resources.post_comment",
         "resources.post_reaction",
         "resources.setting",
+        "resources.contact_inquiry",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

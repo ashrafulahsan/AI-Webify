@@ -36,6 +36,10 @@ as `bwin_apis`:
   links, header, footer, search and appearance settings, seeded with
   working values: typed and checked, text in either language, secrets
   masked, and read by the website in one request.
+- **Contact forms** - what visitors send through the website's contact
+  forms, kept in one inbox: read and unread, a status and an internal note
+  for each, counts by status, option and form, and a rate limit per
+  address.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -154,9 +158,10 @@ app/
     lists/         lists: their fields (forms) and their items' answers
     posts/         posts, their comments and reactions
     settings/      site settings and what the website reads of them
+    inquiries/     the contact forms' submissions and the inbox
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: twelve schema revisions, seven data revisions
+alembic/         migrations: thirteen schema revisions, eight data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -204,9 +209,10 @@ route uses any more is deleted with its grants. Permissions created through
 | `post_comments`          | readers' comments and replies, moderated; soft-deleted    |
 | `post_reactions`         | one reaction per account and post                         |
 | `settings`               | site settings: typed value or library image, group, order |
+| `contact_inquiries`      | contact form submissions and their handling; soft-deleted |
 | `alembic_version`        | the applied migration                                     |
 
-## Categories, media, galleries, menus, lists, posts and settings
+## Categories, media, galleries, menus, lists, posts, settings and contact forms
 
 - **Categories** are grouped by category type and nest up to five levels.
   `GET /api/v1/categories/tree?category_type_id=...` returns a whole tree.
@@ -366,6 +372,26 @@ route uses any more is deleted with its grants. Permissions created through
   - **Order and visibility.** `PUT /settings/groups/{group}/order` and
     `PUT /settings/{key}/visibility`. Admins hold every `setting.*` code;
     content editors none.
+- **Contact forms** (`/api/v1/contact-inquiries`, `inquiry.*`) are bwin's
+  contact inquiries, in a table named `contact_inquiries`.
+  - **Sending.** `POST /api/v1/contact-form` is open to anyone: name,
+    email, phone, one or more options in `interested_in` (work or hiring,
+    collaboration, a general question, not sure yet) and an optional
+    message. `type` names the form by its page (`contact-us` by default).
+    The reply is the same sentence whether the inquiry was stored or taken
+    as a repeat, and an address sending more than the `contact_form`
+    settings allow (five in fifteen minutes) gets `429`.
+  - **The inbox.** List with search and filters (status, option, form,
+    read, open only, dates), `GET /contact-inquiries/statistics` for the
+    counts, and `GET /contact-inquiries/{id}`, which marks the inquiry
+    read and logs every opening. `PATCH .../{id}/status` moves it along
+    (new, contacted, in progress, converted, closed, spam) with an optional
+    internal note; `PATCH .../{id}` corrects its details;
+    `POST .../{id}/unread`, `DELETE` and `POST .../{id}/restore`.
+  - **Who.** Admins hold every `inquiry.*` code, support reads and
+    handles inquiries, and content editors read them. bwin also emailed the
+    site's inbox and thanked the visitor; webify sends no email yet, so
+    the inbox's unread count is how a new inquiry is seen.
 - **The website** reads these without signing in:
   - `GET /api/v1/public/categories`, `/public/categories/{slug}` and
     `/public/category-types/{slug}`: active categories of active types only;
@@ -382,6 +408,8 @@ route uses any more is deleted with its grants. Permissions created through
   - `/public/settings`: every public setting as `{group: {key: value}}`,
     typed (an image as its URL), and `/public/settings/{group}` with each
     image's library file.
+  - `/public/contact-form`: the options a contact form offers, named in
+    the request language.
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.

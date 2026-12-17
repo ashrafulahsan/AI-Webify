@@ -61,7 +61,7 @@ from app.modules.settings.repositories.setting import (
     in_display_order,
 )
 from app.modules.settings.schemas.setting import SettingCreate
-from app.modules.settings.values import clean_value
+from app.modules.settings.values import clean_value, typed_value
 from app.modules.translations.services.labels import LabelWriter
 from app.shared.services.activity_log_service import (
     REDACTED,
@@ -145,6 +145,17 @@ class SettingService:
         if setting is None:
             raise NotFoundException("setting")
         return setting
+
+    async def integer(self, key: str, default: int) -> int:
+        """An integer setting's value for the application's own use.
+
+        `default` when the setting is missing, blank, or no longer reads as
+        a whole number: a setting edited away must not break the feature
+        that reads it.
+        """
+        setting = await self.repository.get_by_key(key)
+        value = typed_value(SettingType.INTEGER, setting.value) if setting else None
+        return value if isinstance(value, int) else default
 
     async def list_public(self) -> list[Setting]:
         """Every setting visitors may see."""
