@@ -117,6 +117,8 @@ app/api/v1/router.py   mounts each module's router
     `meta_title|meta_description|meta_keywords|og_title|og_description`;
   - `labels.setting.<key>.label|description`, and `.value` for a
     translatable setting; a key never changes, so nothing moves;
+  - `labels.notification.<id_hex>.title|short_message|details_content`,
+    keyed by id since a notification has no slug;
   - `labels.permission.<code>.description`;
   - `labels.permission_action.*`, `labels.permission_resource.*` and
     `labels.permission_group.*`;
@@ -129,7 +131,7 @@ app/api/v1/router.py   mounts each module's router
   label keys, and the locale tests enforce this.
 - **A record with translated labels** (roles, category types, categories,
   galleries, library files, menu items, list items and fields, posts,
-  settings)
+  settings, notifications)
   writes them with `LabelWriter`:
   `write()` the request language's text on create and update,
   `move_prefix()` when the slug changes, `remove_prefix()` when the row is
@@ -207,7 +209,7 @@ The log is append-only.
 
 ### Migrations
 
-- **Revisions.** There are thirteen schema revisions and eight data
+- **Revisions.** There are fourteen schema revisions and nine data
   revisions. File names follow `YYYY_MM_DD_HHMM-<rev>_<slug>.py`.
   - **First data revision.** Seeds the system roles, the 21 system
     permissions of the time and the default grants. Startup has since
@@ -238,6 +240,9 @@ The log is append-only.
     all three, support `view` and `update`, content-editor `view`, as in
     bwin) and the contact form's two rate-limit settings, in the
     `contact_form` group, system and not public.
+  - **Ninth.** Seeds `notification.view|create|update|delete`:
+    super-admin and admin all four, support `view`, content-editor none,
+    as in bwin less its unused `notification.send`.
   - **Category images.** The schema revision `e0f1a2b3c4d5` turns each
     category's image URL into a library row and links it by
     `image_media_id`. It refuses to run while any image is not a `/media/`
@@ -452,6 +457,44 @@ Ported from bwin's inquiries; the table is `contact_inquiries`.
   acknowledgement to the visitor (webify sends no email yet), and the
   never-used `inquiry.export` code.
 
+### Notifications (`app/modules/notifications`)
+
+Ported from bwin's notifications; the tables are `notifications` and
+`notification_recipients`.
+
+- **Sending resolves the audience in the same transaction.**
+  `NotificationRecipientService.resolve` inserts one recipient row per
+  active account (`global`), per active holder of the roles in
+  `target_ids` (`role`), or per account in `target_ids` (`user`), with
+  set-based `INSERT ... SELECT ... ON CONFLICT DO NOTHING`, and stores the
+  count in `total_recipients`. It never commits; the service that owns
+  the operation does. Unknown targets are refused by id first.
+- **Text** is written in the request language as labels; the columns hold
+  the default language. The picture is `image_media_id` (listed in
+  `usage.py`), bwin's `image_url` before.
+- **Published means frozen**: wording, picture, details page and
+  `publish_at`, and the audience. `is_active`, `expires_at` and
+  `priority` still change, and wording may be added in a language that
+  has none of its own yet (`_has_own_wording`; in the default language
+  the columns count, unless the text was first written in another). A
+  field resent as it reads is no change, and an update that changes
+  nothing writes and logs nothing. Before publication a new audience is
+  rebuilt from scratch, discarding reads.
+- **Counters.** `total_reads` moves once per recipient (the read
+  percentage's numerator), `total_detail_views` on every visit, both by
+  SQL `UPDATE` (`adjust_counters`); `statistics` counts from the rows.
+- **Your own** (`/my-notifications`, `own_account()`): every lookup goes
+  through the caller's own recipient row, and one sent to someone else is
+  a 404, not a 403. A withdrawn, switched-off or scheduled notification is
+  not found; an expired one still opens (bwin's did not), though the list
+  shows it only with `include_expired`.
+- **`NotificationManager`** is how other modules raise one:
+  `send_event(SystemEvent.X, user_ids=|role_ids=, params=)` renders
+  `notifications.events.<event>.title|short_message` into every language.
+  It never commits and never raises (its writes run in a savepoint); the
+  caller commits, then calls `manager.publish()` for the labels. Nothing
+  calls it yet.
+
 ### psycopg and SQLAlchemy quirks
 
 - **Insert counts.** Async `rowcount` is -1 for INSERT, including
@@ -529,6 +572,10 @@ refuses a test file outside both folders.
     `remove_test_inquiries()` deletes, and each test sends from an
     `X-Forwarded-For` address of its own, so the rate limit counts its
     submissions alone;
+  - notifications' titles start with `qa-`; `remove_test_notifications()`
+    deletes them with their labels (recipient rows cascade). A test that
+    counts what an account received uses a fresh `unique_email()`
+    account, since other tests notify the demo accounts;
   - accounts use `unique_email()`.
 
   Don't change the seeded demo accounts. Password reset is throttled per

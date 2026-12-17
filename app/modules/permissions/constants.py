@@ -105,6 +105,8 @@ class PermissionResource(StrEnum):
     SETTING = "setting"
     #: What visitors send through the website's contact forms.
     INQUIRY = "inquiry"
+    #: Announcements to accounts; reading one's own needs only an account.
+    NOTIFICATION = "notification"
 
 
 #: Which actions exist for each resource: exactly the codes the routes are
@@ -139,6 +141,9 @@ SYSTEM_PERMISSIONS: dict[str, list[str]] = {
     PermissionResource.SETTING: ["view", "create", "update", "delete"],
     # No create: only the public contact form makes an inquiry.
     PermissionResource.INQUIRY: ["view", "update", "delete"],
+    # `create` sends one; bwin's `send`, which no route used, was left out.
+    # Reading one's own goes through `/my-notifications`, on any account.
+    PermissionResource.NOTIFICATION: ["view", "create", "update", "delete"],
 }
 
 
@@ -295,16 +300,19 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str] | str] = {
         *_codes_for("post_comment", "view", "update", "delete"),
         *_codes_for("setting", "view", "create", "update", "delete"),
         *_codes_for("inquiry", "view", "update", "delete"),
+        *_codes_for("notification", "view", "create", "update", "delete"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Helps customers: looks accounts up and reads what happened to them,
     # changing nothing there. Works the contact inbox, as in bwin: reads
-    # inquiries and moves them along, but deleting is an admin's call.
+    # inquiries and moves them along, but deleting is an admin's call. Sees
+    # what was announced, so it can answer about it, but sends nothing.
     "support": [
         *_codes_for("user", "view"),
         *_codes_for("activity_log", "view"),
         *_codes_for("translation", "view"),
         *_codes_for("inquiry", "view", "update"),
+        *_codes_for("notification", "view"),
         *SELF_SERVICE_PERMISSIONS,
     ],
     # Looks after the platform's wording: edits existing text, but adding

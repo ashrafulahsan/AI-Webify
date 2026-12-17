@@ -40,6 +40,10 @@ as `bwin_apis`:
   forms, kept in one inbox: read and unread, a status and an internal note
   for each, counts by status, option and form, and a rate limit per
   address.
+- **Notifications** - announcements to everyone, to the holders of some
+  roles or to chosen accounts, in either language, scheduled or at once,
+  with a picture from the library; how far each reached; and every
+  account's own list, badge, reads and archive.
 
 Stack: FastAPI, async SQLAlchemy 2.0 with psycopg 3, Alembic, PostgreSQL,
 Pydantic 2, Python 3.14.
@@ -159,9 +163,10 @@ app/
     posts/         posts, their comments and reactions
     settings/      site settings and what the website reads of them
     inquiries/     the contact forms' submissions and the inbox
+    notifications/ announcements, their recipients, and each account's own
   api/v1/        the router every module mounts on
   locales/       en.json, bn.json - seed text for the translations table
-alembic/         migrations: thirteen schema revisions, eight data revisions
+alembic/         migrations: fourteen schema revisions, nine data revisions
 scripts/seed/    python -m scripts.seed
 tests/
   unit/          rules in isolation, no database
@@ -180,37 +185,39 @@ route uses any more is deleted with its grants. Permissions created through
 
 ## Database
 
-| Table                    | Holds                                                     |
-| ------------------------ | --------------------------------------------------------- |
-| `users`                  | accounts; soft-deleted                                    |
-| `user_identities`        | Google/Facebook sign-ins linked to an account             |
-| `user_details`           | optional profile: address, work, education, links         |
-| `user_roles`             | roles each account holds                                  |
-| `user_devices`           | devices an account signed in on                           |
-| `roles`                  | roles, with a level 0-100; soft-deleted                   |
-| `permissions`            | `resource.action` codes                                   |
-| `role_permissions`       | grants, each at a data scope                              |
-| `refresh_tokens`         | hashed refresh tokens and why each was revoked            |
-| `password_reset_tokens`  | hashed reset links and one-time codes                     |
-| `translations`           | every message and label, per key and language             |
-| `activity_logs`          | the audit trail                                           |
-| `category_types`         | taxonomies, such as "Blog Topics"; soft-deleted           |
-| `categories`             | the tree in each type: parent, order, image; soft-deleted |
-| `category_custom_fields` | each category's own typed fields and their values         |
-| `media_files`            | the media library: one row per stored file; soft-deleted  |
-| `galleries`              | named, ordered selections of library files; soft-deleted  |
-| `gallery_items`          | each gallery's files, in order                            |
-| `menus`                  | navigation items: menu, parent, order, link; soft-deleted |
-| `list_fields`            | each list's form: typed fields, options; soft-deleted     |
-| `list_items`             | each list's entries: title, link, picture; soft-deleted   |
-| `list_item_values`       | each item's answer to each field of its list              |
-| `posts`                  | posts: text, picture, video, order, status; soft-deleted  |
-| `post_custom_fields`     | each post's own typed fields and their values             |
-| `post_comments`          | readers' comments and replies, moderated; soft-deleted    |
-| `post_reactions`         | one reaction per account and post                         |
-| `settings`               | site settings: typed value or library image, group, order |
-| `contact_inquiries`      | contact form submissions and their handling; soft-deleted |
-| `alembic_version`        | the applied migration                                     |
+| Table                     | Holds                                                         |
+| ------------------------- | ------------------------------------------------------------- |
+| `users`                   | accounts; soft-deleted                                        |
+| `user_identities`         | Google/Facebook sign-ins linked to an account                 |
+| `user_details`            | optional profile: address, work, education, links             |
+| `user_roles`              | roles each account holds                                      |
+| `user_devices`            | devices an account signed in on                               |
+| `roles`                   | roles, with a level 0-100; soft-deleted                       |
+| `permissions`             | `resource.action` codes                                       |
+| `role_permissions`        | grants, each at a data scope                                  |
+| `refresh_tokens`          | hashed refresh tokens and why each was revoked                |
+| `password_reset_tokens`   | hashed reset links and one-time codes                         |
+| `translations`            | every message and label, per key and language                 |
+| `activity_logs`           | the audit trail                                               |
+| `category_types`          | taxonomies, such as "Blog Topics"; soft-deleted               |
+| `categories`              | the tree in each type: parent, order, image; soft-deleted     |
+| `category_custom_fields`  | each category's own typed fields and their values             |
+| `media_files`             | the media library: one row per stored file; soft-deleted      |
+| `galleries`               | named, ordered selections of library files; soft-deleted      |
+| `gallery_items`           | each gallery's files, in order                                |
+| `menus`                   | navigation items: menu, parent, order, link; soft-deleted     |
+| `list_fields`             | each list's form: typed fields, options; soft-deleted         |
+| `list_items`              | each list's entries: title, link, picture; soft-deleted       |
+| `list_item_values`        | each item's answer to each field of its list                  |
+| `posts`                   | posts: text, picture, video, order, status; soft-deleted      |
+| `post_custom_fields`      | each post's own typed fields and their values                 |
+| `post_comments`           | readers' comments and replies, moderated; soft-deleted        |
+| `post_reactions`          | one reaction per account and post                             |
+| `settings`                | site settings: typed value or library image, group, order     |
+| `contact_inquiries`       | contact form submissions and their handling; soft-deleted     |
+| `notifications`           | announcements: text, audience, schedule, totals; soft-deleted |
+| `notification_recipients` | one per account reached: read, viewed, archived               |
+| `alembic_version`         | the applied migration                                         |
 
 ## Categories, media, galleries, menus, lists, posts, settings and contact forms
 
@@ -413,6 +420,42 @@ route uses any more is deleted with its grants. Permissions created through
 
 Change a model, then `python -m alembic revision --autogenerate -m "..."`,
 read the result, and `python -m alembic check` to confirm nothing is left.
+
+## Notifications
+
+Ported from bwin's notifications, in the tables `notifications` and
+`notification_recipients`.
+
+- **Sending** (`/api/v1/notifications`, `notification.*`). `POST` writes a
+  notification in the request language and resolves its audience in the
+  same transaction: `global` reaches every active account, `role` the
+  active holders of the roles in `target_ids`, `user` the accounts in
+  `target_ids`. An unknown role or account is refused by id; an inactive
+  account is skipped. A future `publish_at` schedules it, `expires_at`
+  takes it out of the lists, and `image_media_id` is a library image.
+- **Measuring.** The list filters by type, delivery, priority, author,
+  active and dates. `GET /notifications/{id}` comes with its statistics,
+  also at `.../statistics`: reads, details page views and archives, counted
+  from the recipients. `.../recipients` lists who received it.
+- **Changing.** `PATCH /notifications/{id}`: before publication anything,
+  a new audience being resolved from scratch. Once published only
+  `is_active`, `expires_at` and `priority`, and the wording in a language
+  that has none of its own yet, which translates it. `DELETE` withdraws it
+  from every list; `POST .../restore` brings it back as it was.
+- **Your own** (`/api/v1/my-notifications`, any signed-in account): the
+  list (unarchived by default, expired ones on request),
+  `GET /unread-count` for the badge, `POST /mark-all-read`, and per
+  notification `GET /{id}` (a read, and a details page visit unless
+  `details_view=false`), `POST /{id}/mark-read`, `/archive` and
+  `/unarchive`. A notification sent to someone else is not found.
+- **Who.** Admins hold every `notification.*` code and support reads them;
+  content editors have none. bwin's `notification.send` was not carried
+  over: no route used it.
+- **From the code.** `NotificationManager.send_event(SystemEvent.X, ...)`
+  raises a system notification in its standard wording
+  (`notifications.events.<event>.*`), in every language, inside the
+  caller's transaction; it never commits and never raises. Nothing calls
+  it yet, as in bwin.
 
 ## Tests
 

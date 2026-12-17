@@ -191,6 +191,26 @@ async def remove_test_inquiries(session: AsyncSession) -> None:
     await session.commit()
 
 
+#: Prefix of the titles of the notifications tests send.
+QA_NOTIFICATION_PREFIX = "qa-"
+
+
+async def remove_test_notifications(session: AsyncSession) -> None:
+    """Delete the notifications tests sent (titles start `qa-`), withdrawn
+    ones included, with their labels. Their recipient rows go with them,
+    through the foreign key."""
+    await session.execute(text("""
+            DELETE FROM translations t USING notifications n
+            WHERE n.title LIKE 'qa-%'
+              AND starts_with(
+                  t.key,
+                  'labels.notification.' || replace(n.id::text, '-', '') || '.'
+              )
+            """))
+    await session.execute(text("DELETE FROM notifications WHERE title LIKE 'qa-%'"))
+    await session.commit()
+
+
 async def remove_test_media(session: AsyncSession) -> None:
     """Delete the library rows of the files tests uploaded, and their labels.
 

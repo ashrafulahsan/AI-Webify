@@ -91,6 +91,8 @@ class ActivityAction(StrEnum):
     #: Reading a record, not changing it. Recorded only where knowing who
     #: looked is itself worth auditing.
     VIEW = "view"
+    #: Marking something read, as a notification's recipient does.
+    READ = "read"
 
 
 class ActivityModule(StrEnum):
@@ -114,6 +116,7 @@ class ActivityModule(StrEnum):
     POSTS = "posts"
     SETTINGS = "settings"
     INQUIRIES = "inquiries"
+    NOTIFICATIONS = "notifications"
     SYSTEM = "system"
 
 

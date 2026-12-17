@@ -80,6 +80,8 @@ class MediaUsageKind(StrEnum):
     POST_FIELD = "post_field"
     #: An `image` site setting, such as the logo.
     SETTING_IMAGE = "setting_image"
+    #: A notification's picture.
+    NOTIFICATION_IMAGE = "notification_image"
 
 
 def media_type_label(media_type: str) -> "Message":

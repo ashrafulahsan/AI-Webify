@@ -56,7 +56,9 @@
     "post_comment": "মন্তব্য",
     "post_reaction": "রিঅ্যাকশন",
     "setting": "সেটিং",
-    "contact_inquiry": "যোগাযোগের বার্তা"
+    "contact_inquiry": "যোগাযোগের বার্তা",
+    "notification": "নোটিফিকেশন",
+    "notification_recipient": "নোটিফিকেশনের প্রাপক"
   },
   "validation": {
     "invalid": "এই মানটি সঠিক নয়।",
@@ -130,7 +132,8 @@
     "secret_translatable": "গোপন মান অনুবাদ করা যায় না।",
     "type_not_translatable": "শুধু লেখার সেটিং অনুবাদ করা যায়।",
     "inquiry_type_invalid": "ফর্মটির নাম দিন তার পেজের ঠিকানা দিয়ে, যেমন 'contact-us'।",
-    "inquiry_field_required": "'{field}' খালি করা যাবে না।"
+    "inquiry_field_required": "'{field}' খালি করা যাবে না।",
+    "short_message_blank": "সংক্ষিপ্ত বার্তা ফাঁকা রাখা যাবে না।"
   },
   "auth": {
     "signed_in": "সাইন ইন হয়েছে।",
@@ -439,6 +442,18 @@
       "marked_unread": "{email} থেকে আসা যোগাযোগের বার্তাটি অপঠিত হিসেবে চিহ্নিত করা হয়েছে।",
       "deleted": "{email} থেকে আসা যোগাযোগের বার্তাটি মুছে ফেলা হয়েছে।",
       "restored": "{email} থেকে আসা যোগাযোগের বার্তাটি পুনরুদ্ধার করা হয়েছে।"
+    },
+    "notifications": {
+      "created": "{notification} নোটিফিকেশনটি {total} জন প্রাপকের কাছে পাঠানো হয়েছে।",
+      "updated": "{notification} নোটিফিকেশনটি হালনাগাদ হয়েছে।",
+      "audience_rebuilt": "{notification} নোটিফিকেশনটি হালনাগাদ হয়েছে এবং প্রাপক আবার নির্ধারণ করা হয়েছে: {total} জন।",
+      "deleted": "{notification} নোটিফিকেশনটি প্রত্যাহার করা হয়েছে।",
+      "restored": "{notification} নোটিফিকেশনটি পুনরুদ্ধার করা হয়েছে।",
+      "viewed": "{notification} নোটিফিকেশনটি খোলা হয়েছে।",
+      "read": "{notification} নোটিফিকেশনটি পঠিত হিসেবে চিহ্নিত করা হয়েছে।",
+      "all_read": "{count}টি নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে।",
+      "archived": "{notification} নোটিফিকেশনটি আর্কাইভ করা হয়েছে।",
+      "unarchived": "{notification} নোটিফিকেশনটি আর্কাইভ থেকে ফিরিয়ে আনা হয়েছে।"
     }
   },
   "labels": {
@@ -469,7 +484,8 @@
       "post": "পোস্ট",
       "post_comment": "পোস্টের মন্তব্য",
       "setting": "সেটিংস",
-      "inquiry": "যোগাযোগের বার্তা"
+      "inquiry": "যোগাযোগের বার্তা",
+      "notification": "নোটিফিকেশন"
     },
     "permission_group": {
       "user": "ব্যবহারকারী",
@@ -486,7 +502,8 @@
       "post": "পোস্ট",
       "post_comment": "পোস্টের মন্তব্য",
       "setting": "সেটিংস",
-      "inquiry": "যোগাযোগের বার্তা"
+      "inquiry": "যোগাযোগের বার্তা",
+      "notification": "নোটিফিকেশন"
     },
     "permission": {
       "user": {
@@ -695,6 +712,20 @@
         "delete": {
           "description": "যোগাযোগের বার্তা মুছে ফেলা ও পুনরুদ্ধার করা।"
         }
+      },
+      "notification": {
+        "view": {
+          "description": "নোটিফিকেশন, তার প্রাপক ও কতজন পড়েছেন তা দেখা।"
+        },
+        "create": {
+          "description": "নোটিফিকেশন লেখা ও পাঠানো।"
+        },
+        "update": {
+          "description": "প্রকাশের আগে নোটিফিকেশন বদলানো, আর প্রকাশিতগুলো অনুবাদ বা বন্ধ করা।"
+        },
+        "delete": {
+          "description": "নোটিফিকেশন প্রত্যাহার ও পুনরুদ্ধার করা।"
+        }
       }
     },
     "role": {
@@ -756,7 +787,8 @@
       "view": "দেখা",
       "publish": "প্রকাশ",
       "unpublish": "অপ্রকাশ",
-      "archive": "আর্কাইভ"
+      "archive": "আর্কাইভ",
+      "read": "পড়া"
     },
     "activity_module": {
       "auth": "প্রমাণীকরণ",
@@ -772,7 +804,8 @@
       "lists": "তালিকা",
       "posts": "পোস্ট",
       "settings": "সেটিংস",
-      "inquiries": "যোগাযোগের বার্তা"
+      "inquiries": "যোগাযোগের বার্তা",
+      "notifications": "নোটিফিকেশন"
     },
     "activity_status": {
       "success": "সফল",
@@ -852,7 +885,8 @@
       "post_video": "পোস্টের ভিডিও",
       "post_og_image": "পোস্টের সোশ্যাল ছবি",
       "post_field": "পোস্টের ছবির ফিল্ড",
-      "setting_image": "সাইট সেটিংয়ের ছবি"
+      "setting_image": "সাইট সেটিংয়ের ছবি",
+      "notification_image": "নোটিফিকেশনের ছবি"
     },
     "gallery_status": {
       "active": "সক্রিয়",
@@ -921,6 +955,21 @@
       "collaboration": "সহযোগিতা",
       "general_question": "সাধারণ প্রশ্ন",
       "not_sure_yet": "এখনো নিশ্চিত নই"
+    },
+    "notification_type": {
+      "admin": "ঘোষণা",
+      "system": "সিস্টেম"
+    },
+    "notification_delivery": {
+      "global": "সবাই",
+      "role": "রোল",
+      "user": "নির্দিষ্ট অ্যাকাউন্ট"
+    },
+    "notification_priority": {
+      "low": "নিম্ন",
+      "normal": "সাধারণ",
+      "high": "উচ্চ",
+      "urgent": "জরুরি"
     }
   },
   "media": {
@@ -1165,5 +1214,55 @@
     "inquiry_restored": "যোগাযোগের বার্তাটি পুনরুদ্ধার করা হয়েছে।",
     "form_fetched": "যোগাযোগ ফর্ম আনা হয়েছে।",
     "rate_limited": "এই সংযোগ থেকে অনেকগুলো বার্তা পাঠানো হয়েছে। একটু পরে আবার চেষ্টা করুন।"
+  },
+  "notifications": {
+    "notifications_fetched": "নোটিফিকেশনগুলো আনা হয়েছে।",
+    "notification_sent": "নোটিফিকেশনটি {total} জন প্রাপকের কাছে পাঠানো হয়েছে।",
+    "notification_fetched": "নোটিফিকেশনটি আনা হয়েছে।",
+    "statistics_fetched": "নোটিফিকেশনের পরিসংখ্যান আনা হয়েছে।",
+    "recipients_fetched": "প্রাপকদের তালিকা আনা হয়েছে।",
+    "notification_updated": "নোটিফিকেশনটি হালনাগাদ হয়েছে।",
+    "notification_deleted": "নোটিফিকেশনটি প্রত্যাহার করা হয়েছে।",
+    "notification_restored": "নোটিফিকেশনটি পুনরুদ্ধার করা হয়েছে।",
+    "my_notifications_fetched": "আপনার নোটিফিকেশনগুলো আনা হয়েছে।",
+    "my_notification_fetched": "আপনার নোটিফিকেশনটি আনা হয়েছে।",
+    "unread_count_fetched": "অপঠিত নোটিফিকেশনের সংখ্যা আনা হয়েছে।",
+    "all_marked_read": "{count}টি নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে।",
+    "marked_read": "নোটিফিকেশনটি পঠিত হিসেবে চিহ্নিত করা হয়েছে।",
+    "archived": "নোটিফিকেশনটি আর্কাইভ করা হয়েছে।",
+    "unarchived": "নোটিফিকেশনটি আর্কাইভ থেকে ফিরিয়ে আনা হয়েছে।",
+    "targets_required": "'{delivery}'-এ পাঠাতে target_ids-এ অন্তত একটি আইডি দিন।",
+    "global_takes_no_targets": "সবার জন্য নোটিফিকেশনে target_ids দেওয়া যায় না।",
+    "expiry_before_publication": "মেয়াদ শেষের সময় প্রকাশের সময়ের পরে হতে হবে।",
+    "unknown_roles": "এমন কোনো রোল নেই: {ids}।",
+    "unknown_users": "এমন কোনো অ্যাকাউন্ট নেই: {ids}।",
+    "published_frozen": "প্রকাশিত নোটিফিকেশনের {fields} বদলানো যায় না। শুধু is_active, expires_at ও priority বদলানো যায়, আর যে ভাষায় এখনো নিজস্ব লেখা নেই সেই ভাষায় লেখা যোগ করা যায়।",
+    "published_audience_frozen": "প্রকাশিত নোটিফিকেশনের প্রাপক বদলানো যায় না।",
+    "events": {
+      "account_created": {
+        "title": "স্বাগতম",
+        "short_message": "আপনার অ্যাকাউন্ট প্রস্তুত।"
+      },
+      "password_changed": {
+        "title": "পাসওয়ার্ড বদলানো হয়েছে",
+        "short_message": "আপনার পাসওয়ার্ড বদলানো হয়েছে। এটি আপনি না করে থাকলে এখনই রিসেট করুন।"
+      },
+      "email_verified": {
+        "title": "ইমেইল যাচাই হয়েছে",
+        "short_message": "আপনার ইমেইল ঠিকানা যাচাই করা হয়েছে।"
+      },
+      "contact_inquiry_received": {
+        "title": "নতুন যোগাযোগের বার্তা",
+        "short_message": "{name} যোগাযোগ ফর্মে একটি বার্তা পাঠিয়েছেন।"
+      },
+      "comment_awaiting_approval": {
+        "title": "মন্তব্য অনুমোদনের অপেক্ষায়",
+        "short_message": "{post} পোস্টে একটি নতুন মন্তব্য অনুমোদনের অপেক্ষায় আছে।"
+      },
+      "post_published": {
+        "title": "নতুন পোস্ট",
+        "short_message": "{post} পোস্ট প্রকাশিত হয়েছে।"
+      }
+    }
   }
 }

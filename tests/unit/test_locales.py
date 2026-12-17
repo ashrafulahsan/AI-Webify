@@ -30,6 +30,13 @@ from app.modules.inquiries.constants import InquiryStatus, InterestedIn
 from app.modules.lists.constants import ListStatus
 from app.modules.media.constants import MediaType, MediaUsageKind
 from app.modules.menus.constants import MenuStatus
+from app.modules.notifications.constants import (
+    DeliveryType,
+    NotificationPriority,
+    NotificationType,
+    SystemEvent,
+    event_text_key,
+)
 from app.modules.permissions.constants import (
     SYSTEM_PERMISSIONS,
     DataScope,
@@ -144,6 +151,15 @@ def _dynamic_keys() -> list[str]:
         *(f"labels.setting_group.{g}" for g in SettingGroup),
         *(f"labels.inquiry_status.{s}" for s in InquiryStatus),
         *(f"labels.inquiry_interest.{i}" for i in InterestedIn),
+        *(f"labels.notification_type.{t}" for t in NotificationType),
+        *(f"labels.notification_delivery.{d}" for d in DeliveryType),
+        *(f"labels.notification_priority.{p}" for p in NotificationPriority),
+        # The standard wording of what `NotificationManager.send_event` raises.
+        *(
+            event_text_key(event, field)
+            for event in SystemEvent
+            for field in ("title", "short_message")
+        ),
         # Raised by `get_or_raise` as `NotFoundException("<model>")`.
         "resources.category",
         "resources.category_type",
@@ -157,6 +173,10 @@ def _dynamic_keys() -> list[str]:
         "resources.post_reaction",
         "resources.setting",
         "resources.contact_inquiry",
+        "resources.notification",
+        # A recipient's own row, not found as `notification`, never named,
+        # but `get_or_raise` could.
+        "resources.notification_recipient",
         # The website's navigation, raised by `public_tree`.
         "resources.menu_category",
         # The website's list, raised by `ListService.public_tree`.

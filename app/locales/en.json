@@ -56,7 +56,9 @@
     "post_comment": "Comment",
     "post_reaction": "Reaction",
     "setting": "Setting",
-    "contact_inquiry": "Contact inquiry"
+    "contact_inquiry": "Contact inquiry",
+    "notification": "Notification",
+    "notification_recipient": "Notification recipient"
   },
   "validation": {
     "invalid": "This value is not valid.",
@@ -130,7 +132,8 @@
     "secret_translatable": "A secret cannot be translated.",
     "type_not_translatable": "Only a text setting can be translated.",
     "inquiry_type_invalid": "Name the form by its page's address, for example 'contact-us'.",
-    "inquiry_field_required": "'{field}' cannot be emptied."
+    "inquiry_field_required": "'{field}' cannot be emptied.",
+    "short_message_blank": "The short message cannot be blank."
   },
   "auth": {
     "signed_in": "Signed in.",
@@ -439,6 +442,18 @@
       "marked_unread": "Marked the contact inquiry from {email} unread.",
       "deleted": "Deleted the contact inquiry from {email}.",
       "restored": "Restored the contact inquiry from {email}."
+    },
+    "notifications": {
+      "created": "Sent the notification {notification} to {total} recipient(s).",
+      "updated": "Updated the notification {notification}.",
+      "audience_rebuilt": "Updated the notification {notification} and resolved its audience again: {total} recipient(s).",
+      "deleted": "Withdrew the notification {notification}.",
+      "restored": "Restored the notification {notification}.",
+      "viewed": "Opened the notification {notification}.",
+      "read": "Marked the notification {notification} read.",
+      "all_read": "Marked {count} notification(s) read.",
+      "archived": "Archived the notification {notification}.",
+      "unarchived": "Took the notification {notification} out of the archive."
     }
   },
   "labels": {
@@ -469,7 +484,8 @@
       "post": "posts",
       "post_comment": "post comments",
       "setting": "settings",
-      "inquiry": "contact inquiries"
+      "inquiry": "contact inquiries",
+      "notification": "notifications"
     },
     "permission_group": {
       "user": "Users",
@@ -486,7 +502,8 @@
       "post": "Posts",
       "post_comment": "Post comments",
       "setting": "Settings",
-      "inquiry": "Contact inquiries"
+      "inquiry": "Contact inquiries",
+      "notification": "Notifications"
     },
     "permission": {
       "user": {
@@ -695,6 +712,20 @@
         "delete": {
           "description": "Delete and restore contact inquiries."
         }
+      },
+      "notification": {
+        "view": {
+          "description": "See notifications, who received them and how far they reached."
+        },
+        "create": {
+          "description": "Write and send notifications."
+        },
+        "update": {
+          "description": "Change notifications before publication, and translate or withdraw published ones."
+        },
+        "delete": {
+          "description": "Withdraw and restore notifications."
+        }
       }
     },
     "role": {
@@ -756,7 +787,8 @@
       "view": "View",
       "publish": "Publish",
       "unpublish": "Unpublish",
-      "archive": "Archive"
+      "archive": "Archive",
+      "read": "Read"
     },
     "activity_module": {
       "auth": "Authentication",
@@ -772,7 +804,8 @@
       "lists": "Lists",
       "posts": "Posts",
       "settings": "Settings",
-      "inquiries": "Contact inquiries"
+      "inquiries": "Contact inquiries",
+      "notifications": "Notifications"
     },
     "activity_status": {
       "success": "Succeeded",
@@ -852,7 +885,8 @@
       "post_video": "Post video",
       "post_og_image": "Post social image",
       "post_field": "Post image field",
-      "setting_image": "Site setting image"
+      "setting_image": "Site setting image",
+      "notification_image": "Notification image"
     },
     "gallery_status": {
       "active": "Active",
@@ -921,6 +955,21 @@
       "collaboration": "Collaboration",
       "general_question": "General question",
       "not_sure_yet": "Not sure yet"
+    },
+    "notification_type": {
+      "admin": "Announcement",
+      "system": "System"
+    },
+    "notification_delivery": {
+      "global": "Everyone",
+      "role": "Roles",
+      "user": "Specific accounts"
+    },
+    "notification_priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
     }
   },
   "media": {
@@ -1165,5 +1214,55 @@
     "inquiry_restored": "Inquiry restored.",
     "form_fetched": "Contact form fetched.",
     "rate_limited": "Too many messages have been sent from this connection. Please try again shortly."
+  },
+  "notifications": {
+    "notifications_fetched": "Notifications fetched.",
+    "notification_sent": "Notification sent to {total} recipient(s).",
+    "notification_fetched": "Notification fetched.",
+    "statistics_fetched": "Notification statistics fetched.",
+    "recipients_fetched": "Recipients fetched.",
+    "notification_updated": "Notification updated.",
+    "notification_deleted": "Notification withdrawn.",
+    "notification_restored": "Notification restored.",
+    "my_notifications_fetched": "Your notifications fetched.",
+    "my_notification_fetched": "Your notification fetched.",
+    "unread_count_fetched": "Unread count fetched.",
+    "all_marked_read": "{count} notification(s) marked read.",
+    "marked_read": "Notification marked read.",
+    "archived": "Notification archived.",
+    "unarchived": "Notification taken out of the archive.",
+    "targets_required": "Delivery to '{delivery}' needs at least one id in target_ids.",
+    "global_takes_no_targets": "A notification for everyone takes no target_ids.",
+    "expiry_before_publication": "The expiry must come after the publication time.",
+    "unknown_roles": "No such role: {ids}.",
+    "unknown_users": "No such account: {ids}.",
+    "published_frozen": "A published notification cannot change {fields}. Only is_active, expires_at and priority can, and the wording in a language that has none of its own yet.",
+    "published_audience_frozen": "A published notification's audience cannot change.",
+    "events": {
+      "account_created": {
+        "title": "Welcome",
+        "short_message": "Your account is ready."
+      },
+      "password_changed": {
+        "title": "Password changed",
+        "short_message": "Your password was changed. If it was not you, reset it now."
+      },
+      "email_verified": {
+        "title": "Email verified",
+        "short_message": "Your email address is verified."
+      },
+      "contact_inquiry_received": {
+        "title": "New contact inquiry",
+        "short_message": "{name} sent a message through the contact form."
+      },
+      "comment_awaiting_approval": {
+        "title": "Comment awaiting approval",
+        "short_message": "A new comment on {post} is waiting for approval."
+      },
+      "post_published": {
+        "title": "New post",
+        "short_message": "{post} has been published."
+      }
+    }
   }
 }

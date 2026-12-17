@@ -29,7 +29,8 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
 
     `/public/...` is what the website reads without signing in; a route
     there must only ever return what any visitor may see. `/my-...` acts on
-    the caller's own records: their activity, their comments and reactions.
+    the caller's own records: their activity, their comments and reactions,
+    the notifications sent to them.
     `/contact-form` is where a visitor sends a message, rate limited.
     """
     exempt = {RoutePolicy.PUBLIC, RoutePolicy.OWN_ACCOUNT}
@@ -44,6 +45,7 @@ def test_only_sign_in_health_translations_website_and_own_data_are_exempt() -> N
                     f"{API}/my-activity-logs",
                     f"{API}/my-post-comments",
                     f"{API}/my-post-reactions",
+                    f"{API}/my-notifications",
                     f"{API}/public/",
                     f"{API}/contact-form",
                 )
@@ -160,6 +162,40 @@ def test_the_inbox_names_its_permissions() -> None:
         "inquiry.view",
         "inquiry.delete",
     }
+
+
+def test_notifications_name_their_permissions() -> None:
+    by_key = {(r.method, r.path): r for r in collect(api_router, API)}
+    notification = f"{API}/notifications/{{notification_id}}"
+
+    assert by_key["GET", f"{API}/notifications"].codes == {"notification.view"}
+    assert by_key["POST", f"{API}/notifications"].codes == {
+        "notification.view",
+        "notification.create",
+    }
+    assert by_key["PATCH", notification].codes == {
+        "notification.view",
+        "notification.update",
+    }
+    assert by_key["POST", f"{notification}/restore"].codes == {
+        "notification.view",
+        "notification.delete",
+    }
+
+
+def test_your_own_notifications_need_only_an_account() -> None:
+    """Every account reads what was sent to it; no permission is involved,
+    and the routes act on the caller's own rows only."""
+    mine = [
+        record
+        for record in collect(api_router, API)
+        if record.path.startswith(f"{API}/my-notifications")
+    ]
+
+    assert len(mine) == 7
+    for record in mine:
+        assert record.policies == {RoutePolicy.OWN_ACCOUNT}, record.label
+        assert record.codes == set(), record.label
 
 
 def test_the_website_routes_are_reads() -> None:

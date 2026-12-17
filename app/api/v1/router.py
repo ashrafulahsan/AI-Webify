@@ -24,6 +24,8 @@ from app.modules.lists.routers import router as lists_router
 from app.modules.media.routers import router as media_router
 from app.modules.menus.routers import public_router as public_menus_router
 from app.modules.menus.routers import router as menus_router
+from app.modules.notifications.routers import my_router as my_notifications_router
+from app.modules.notifications.routers import router as notifications_router
 from app.modules.permissions.routers import router as permissions_router
 from app.modules.posts.routers import (
     my_post_comments_router,
@@ -73,3 +75,5 @@ api_router.include_router(public_settings_router)
 api_router.include_router(contact_inquiries_router)
 api_router.include_router(contact_form_router)
 api_router.include_router(public_contact_form_router)
+api_router.include_router(notifications_router)
+api_router.include_router(my_notifications_router)
